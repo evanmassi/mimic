@@ -61,6 +61,16 @@ export function characterCard(character, note){
   return card;
 }
 
+export const choiceTag = (srdId, name) => srdId ? "SRD" : name ? "your own" : "pick";
+
+export function chooser(name, tag, onPress){
+  const button = el("button", "chooser");
+  button.type = "button";
+  button.append(el("b", "chooser-name", name), el("span", "chooser-tag", tag + " ▸"));
+  button.addEventListener("click", onPress);
+  return button;
+}
+
 export function statBox(className, value, label, onPress){
   const box = el(onPress ? "button" : "div", className);
   if(onPress){

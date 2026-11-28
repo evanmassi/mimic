@@ -1,11 +1,12 @@
 import {state} from "../../store/state.js";
-import {listCharacters, switchCharacter, addSampleCharacter, deleteCharacter} from "../../store/roster.js";
+import {listCharacters, switchCharacter, deleteCharacter} from "../../store/roster.js";
 import {shortDate} from "../../rules/format.js";
 import {classLine} from "../../rules/classes.js";
 import {makeSwipeRow} from "../../ui/swipe.js";
 import {el} from "../dom.js";
 import {actionButton, characterCard} from "../controls.js";
 import {openDrawer, closeDrawer} from "./drawer.js";
+import {openNewCharacterDrawer} from "./newCharacterDrawer.js";
 
 function rosterPick(id, character){
   const isPlaying = id === state.roster.activeId;
@@ -48,9 +49,6 @@ export function openRosterDrawer(){
   body.appendChild(list);
   if(canDelete) body.appendChild(el("p", "drawer-hint", "Swipe a character left for more."));
   const create = el("div", "drawer-actions");
-  create.appendChild(actionButton("New character", {}, () => {
-    addSampleCharacter();
-    closeDrawer();
-  }));
+  create.appendChild(actionButton("New character", {}, openNewCharacterDrawer));
   body.appendChild(create);
 }

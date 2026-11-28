@@ -1,4 +1,5 @@
 import {SAMPLE_CHARACTER, SAMPLE_NOTES} from "../data/sampleCharacter.js";
+import {BLANK_NOTES} from "../data/blankCharacter.js";
 import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
 import {loadRoster, saveRoster, loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes,
@@ -61,7 +62,11 @@ export function replaceCharacter(id, entry){
   setRoster({...state.roster, activeId: id});
 }
 
-export const addSampleCharacter = () => addCharacter(sampleEntry(), null);
+export function createCharacter(character){
+  addCharacter({character, play: null, notes: structuredClone(BLANK_NOTES)}, null);
+  state.isEditing = true;
+  changes.notify();
+}
 
 export function deleteCharacter(id){
   const ids = state.roster.ids.filter(one => one !== id);

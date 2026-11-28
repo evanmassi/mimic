@@ -28,6 +28,7 @@ const {levelLabel} = await import("../src/rules/format.js");
 const {SPELL_SOURCES} = await import("../src/data/spellSources.js");
 const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
+const {newCharacter} = await import("../src/rules/newCharacter.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 
 const SHELL_DEFENSE = "mimic_tortle_shell-defense";
@@ -288,15 +289,33 @@ section("Features follow class, level and race");
     classes.spellcastingAbility(classes.withSrdClass(c, "srd_fighter")), classes.spellcastingAbility(classes.withOwnClass(c, "Oathbound"))], ["cha", "int", null, "cha"]);
 }
 
+section("Building a new character");
+{
+  const wizard = newCharacter({name: "Maren", classChoice: {id: "srd_wizard", name: null}, level: 3, raceChoice: {id: "srd_high-elf", name: null}});
+  equal("an SRD build has its class, race, level and the class's saving throws", [wizard.name, classes.classLine(wizard), races.baseSpeed(wizard), wizard.saveProficiencies],
+    ["Maren", "High Elf Wizard 3", 30, ["int", "wis"]]);
+  equal("max HP starts at the average: the die at level 1, then half plus one each level", [wizard.maxHp, classes.slotTotals(wizard), classes.spellcastingAbility(wizard)],
+    [14, {1: 4, 2: 2}, "int"]);
+  equal("a caster starts with an empty spell list, a non-caster with none", [wizard.spellcasting,
+    newCharacter({name: "Grog", classChoice: {id: "srd_barbarian", name: null}, level: 1, raceChoice: {id: "srd_half-orc", name: null}}).spellcasting], [{spells: []}, null]);
+  equal("the class and race features it starts with", featuresOf(wizard).map(feature => feature.name),
+    ["Arcane Recovery", "Spellcasting", "Arcane Tradition", "Darkvision", "Keen Senses", "Fey Ancestry", "Trance", "Elf Weapon Training", "Cantrip", "Extra Language"]);
+  const own = newCharacter({name: "Shelly", classChoice: {id: null, name: "Blood Hunter"}, level: 2, raceChoice: {id: null, name: "Tortle"}});
+  equal("an own class and race start blank, ready to type", [classes.classLine(own), classes.hitDie(own), own.maxHp, featuresOf(own), own.saveProficiencies],
+    ["Tortle Blood Hunter 2", 8, 13, [], []]);
+  equal("the rest of the sheet starts empty", [own.attacks, own.equipment, own.scores.str, own.coins.gp], [[], [], 10, 0]);
+}
+
 section("The roster");
 {
   fresh();
   const first = state.roster.activeId;
   characterStore.setField("name", "Brindle Ashfoot");
   playStore.takeDamage(40);
-  roster.addSampleCharacter();
+  roster.createCharacter({...nawe(), name: "Nawe Ironshell"});
   const second = state.roster.activeId;
-  equal("a new character joins the roster and is played at once", [state.roster.ids, state.character.name, state.play.hp], [[first, second], "Nawe Ironshell", 106]);
+  equal("a new character joins the roster, is played at once and opens for editing", [state.roster.ids, state.character.name, state.play.hp, state.isEditing],
+    [[first, second], "Nawe Ironshell", 106, true]);
   check("each character gets its own id", /^[0-9a-f]{16}$/.test(second) && second !== first);
   playStore.takeDamage(10);
   roster.switchCharacter(first);

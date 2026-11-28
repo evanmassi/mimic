@@ -1,6 +1,6 @@
 import {ABILITIES, SKILLS} from "../data/abilities.js";
 import {featuresOf} from "./features.js";
-import {characterLevel, slotTotals, spellcastingAbility, tableRow} from "./classes.js";
+import {characterLevel, slotTotals, spellcastingAbility, tableRow, hitDie} from "./classes.js";
 import {baseSpeed} from "./races.js";
 import {CONDITIONS, EXHAUSTION_CHECKS_DISADVANTAGED, EXHAUSTION_SPEED_HALVED, EXHAUSTION_ROLLS_DISADVANTAGED, EXHAUSTION_HP_HALVED,
   EXHAUSTION_SPEED_ZERO} from "../data/conditions.js";
@@ -106,6 +106,12 @@ export function speed(character, play){
   const overrides = activeEffects(character, play).filter(effects => "speedOverride" in effects).map(effects => effects.speedOverride);
   const base = overrides.length ? Math.min(...overrides) : baseSpeed(character);
   return play.exhaustion >= EXHAUSTION_SPEED_HALVED ? Math.floor(base / 2) : base;
+}
+
+export function startingMaxHp(character){
+  const die = hitDie(character);
+  const level = characterLevel(character);
+  return Math.max(1, die + (level - 1) * (die / 2 + 1) + level * abilityMod(character, "con"));
 }
 
 export const hpMax = (character, play) =>

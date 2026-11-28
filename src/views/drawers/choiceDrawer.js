@@ -1,6 +1,6 @@
 import {el} from "../dom.js";
 import {actionButton, editableField} from "../controls.js";
-import {openDrawer, closeDrawer} from "./drawer.js";
+import {openDrawer} from "./drawer.js";
 
 function choiceRow(name, line, isChosen, onPress){
   const pick = el("button", "pick");
@@ -18,7 +18,7 @@ function openOwnForm(menu){
   actions.append(actionButton("Back to the list", {}, () => openChoiceDrawer(menu)), actionButton("Use this", {tone: "blood"}, () => {
     if(!typed) return;
     menu.own.onUse(typed);
-    closeDrawer();
+    menu.onDone();
   }));
   body.append(el("p", "drawer-hint", menu.own.hint), editableField("text", typed, value => { typed = value; }, menu.own.label),
     el("span", "stat-label", menu.own.label), actions);
@@ -29,7 +29,7 @@ export function openChoiceDrawer(menu){
   const list = el("div", "pick-list");
   menu.choices.forEach(choice => list.appendChild(choiceRow(choice.name, choice.line, choice.id === menu.chosenId, () => {
     menu.onChoose(choice.id);
-    closeDrawer();
+    menu.onDone();
   })));
   list.appendChild(choiceRow("Other…", menu.own.hint, menu.chosenId === null && Boolean(menu.own.value), () => openOwnForm(menu)));
   body.append(el("p", "drawer-hint", menu.hint), list);

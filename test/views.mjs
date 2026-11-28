@@ -5,7 +5,7 @@ const els = installDom();
 installStorage();
 
 const {state, changes} = await import("../src/store/state.js");
-const {hydrate, addSampleCharacter} = await import("../src/store/roster.js");
+const {hydrate} = await import("../src/store/roster.js");
 const {setField} = await import("../src/store/character.js");
 const {withLevel, characterLevel} = await import("../src/rules/classes.js");
 const {render} = await import("../src/views/app.js");
@@ -250,9 +250,29 @@ section("Characters open from the name");
     els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("drawer-hint").length], [true, "Characters", ["Nawe Ironshell"], ["Playing"], 0]);
   setField("name", "Brindle Ashfoot");
   tap(els.drawerbody, "New character");
-  equal("New character adds the sample and plays it", [drawerOpen(), hudText("hud-name"), state.roster.ids.length], [false, "Nawe Ironshell", 2]);
+  const draftField = label => els.drawerbody.find("banner-field").find(box => box.find("stat-label")[0].textContent === label);
+  equal("New character asks for a name, class, level and race, and can't create until both picks are made",
+    [els.drawertitle.textContent, els.drawerbody.find("stat-label").map(label => label.textContent), byText(els.drawerbody, "Create").disabled],
+    ["New character", ["Character name", "Class", "Level", "Race"], true]);
+  const typeInto = (label, value) => {
+    const input = draftField(label).find("field-input")[0];
+    input.value = value;
+    input.fire("input");
+  };
+  typeInto("Character name", "Sister Maren");
+  typeInto("Level", "5");
+  draftField("Class").find("chooser")[0].fire("click");
+  pickNamed("Cleric").fire("click");
+  equal("a pick returns to the form and keeps what was typed", [els.drawertitle.textContent, draftField("Class").find("chooser-name")[0].textContent,
+    draftField("Character name").find("field-input")[0].value, draftField("Level").find("field-input")[0].value], ["New character", "Cleric", "Sister Maren", "5"]);
+  draftField("Race").find("chooser")[0].fire("click");
+  pickNamed("Human").fire("click");
+  equal("with both picks it says what you start with", els.drawerbody.find("drawer-hint")[0].textContent.startsWith("Cleric 5 starts with 28 max HP before your CON modifier and "), true);
+  tap(els.drawerbody, "Create");
+  equal("Create adds them, plays them and opens the sheet for editing", [drawerOpen(), hudText("hud-name"), state.roster.ids.length, els.main.dataset.editing],
+    [false, "Sister Maren", 2, "on"]);
   els.hud.find("hud-name")[0].fire("click");
-  equal("both are listed, with the swipe hint", [rows().map(nameOf), els.drawerbody.find("drawer-hint").length], [["Brindle Ashfoot", "Nawe Ironshell"], 1]);
+  equal("both are listed, with the swipe hint", [rows().map(nameOf), els.drawerbody.find("drawer-hint").length], [["Brindle Ashfoot", "Sister Maren"], 1]);
   const brindle = rows()[0];
   brindle.fire("pointerdown", {clientX: 300, clientY: 10, pointerId: 1});
   brindle.fire("pointermove", {clientX: 290, clientY: 40, pointerId: 1});
@@ -262,15 +282,15 @@ section("Characters open from the name");
   brindle.fire("pointermove", {clientX: 230, clientY: 14, pointerId: 1});
   brindle.fire("pointerup", {clientX: 230, clientY: 14, pointerId: 1});
   brindle.find("pick")[0].fire("click");
-  equal("swiping left opens the row, and the click that ends the swipe doesn't switch", [brindle.dataset.open, hudText("hud-name")], ["on", "Nawe Ironshell"]);
+  equal("swiping left opens the row, and the click that ends the swipe doesn't switch", [brindle.dataset.open, hudText("hud-name")], ["on", "Sister Maren"]);
   brindle.find("pick")[0].fire("click");
-  equal("tapping an open row closes it", [brindle.dataset.open, hudText("hud-name")], ["off", "Nawe Ironshell"]);
+  equal("tapping an open row closes it", [brindle.dataset.open, hudText("hud-name")], ["off", "Sister Maren"]);
   brindle.find("pick")[0].fire("click");
   equal("tapping a closed row switches to that character", [drawerOpen(), hudText("hud-name")], [false, "Brindle Ashfoot"]);
   els.hud.find("hud-name")[0].fire("click");
   tap(rows()[1], "Delete");
   equal("Delete asks first, saying what goes", [els.drawertitle.textContent, els.drawerbody.find("character-card-name")[0].textContent,
-    els.drawerbody.find("character-card-meta")[0].textContent], ["Delete a character", "Nawe Ironshell", "Paladin 10 · never backed up"]);
+    els.drawerbody.find("character-card-meta")[0].textContent], ["Delete a character", "Sister Maren", "Cleric 5 · never backed up"]);
   tap(els.drawerbody, "Keep");
   equal("Keep goes back to the list untouched", [els.drawertitle.textContent, rows().length], ["Characters", 2]);
   tap(rows()[1], "Delete");

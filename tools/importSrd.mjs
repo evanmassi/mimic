@@ -30,7 +30,12 @@ const record = (name, text) => ({name, text: text.replace(/\r\n?/g, "\n"), sourc
 const byKey = (a, b) => a[0].localeCompare(b[0]);
 const abilityKey = name => ABILITIES.find(ability => ability.name === name).key;
 const ordinal = text => Number.parseInt(text, 10);
-const tableOf = feature => Object.fromEntries(feature.data_for_class_table.map(row => [row.level, row.column_value]));
+function tableOf(feature){
+  const rows = feature.data_for_class_table;
+  const isRepeatedLater = (row, at) => rows.slice(at + 1).some(later => later.level === row.level);
+  // PITFALL: Open5e labels the full casters' first 2nd-level slot row as level 4 twice; the first of a repeated level is the level before.
+  return Object.fromEntries(rows.map((row, at) => [isRepeatedLater(row, at) ? row.level - 1 : row.level, row.column_value]));
+}
 
 const levelFeatures = one => one.features
   .filter(feature => feature.feature_type === "CLASS_LEVEL_FEATURE" && feature.desc.trim() !== COLUMN_ONLY);
