@@ -61,6 +61,15 @@ export function characterCard(character, note){
   return card;
 }
 
+export function pickButton(name, line, onPress, isChosen){
+  const pick = el("button", "pick");
+  pick.type = "button";
+  pick.dataset.on = isChosen ? "on" : "off";
+  pick.append(el("b", "pick-name", name), el("span", "pick-effect", line));
+  pick.addEventListener("click", onPress);
+  return pick;
+}
+
 export const choiceTag = (srdId, name) => srdId ? "SRD" : name ? "your own" : "pick";
 
 export function chooser(name, tag, onPress){

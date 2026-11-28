@@ -519,6 +519,47 @@ section("Class and race pickers");
     ["Wizard", "School of Evocation", "Tortle", "d6"]);
 }
 
+section("Feature cards, the full rule, and editing features");
+{
+  fresh();
+  const card = name => els.main.find("feature").find(item => item.find("feature-name")[0].textContent === name);
+  equal("an SRD card shows its summary and offers the full rule; one of our own doesn't",
+    [card("Lay on Hands").find("feature-more").length, card("Shell Defense").find("feature-more").length], [1, 0]);
+  card("Lay on Hands").find("feature-more")[0].fire("click");
+  equal("the full rule opens in a drawer with its source", [els.drawertitle.textContent, els.drawerbody.find("text-para")[0].textContent.startsWith("Your blessed touch"),
+    els.drawerbody.find("text-foot")[0].textContent], ["Lay on Hands", true, "System Reference Document 5.1"]);
+  tap(els.hud, "Edit");
+  equal("in edit mode class features offer Hide and your own extras Remove", [byText(card("Divine Sense"), "Hide") !== undefined, byText(card("Shell Defense"), "Remove") !== undefined], [true, true]);
+  tap(card("Divine Sense"), "Hide");
+  equal("hiding takes the card off and lists it to bring back", [card("Divine Sense"), byText(els.main.find("feature-tools")[0], "Divine Sense") !== undefined], [undefined, true]);
+  tap(els.main.find("feature-tools")[0], "Divine Sense");
+  check("tapping it brings it back", card("Divine Sense") !== undefined);
+  tap(card("Hold Breath"), "Remove");
+  check("Remove takes an extra off the sheet", card("Hold Breath") === undefined);
+  tap(els.main, "+ Add a feature");
+  equal("the picker opens on your class, listing what you don't have", [els.drawertitle.textContent, byText(els.drawerbody, "Paladin").dataset.chosen,
+    pickNamed("Improved Divine Smite").find("pick-effect")[0].textContent], ["Add a feature", "on", "Paladin 11 · SRD"]);
+  const search = els.drawerbody.find("field-input")[0];
+  search.value = "darkvision";
+  search.fire("input");
+  equal("searching your class finds nothing for darkvision", els.drawerbody.find("pick-name").map(name => name.textContent), ["Write your own…"]);
+  tap(els.drawerbody, "Races");
+  els.drawerbody.find("field-input")[0].value = "darkvision";
+  els.drawerbody.find("field-input")[0].fire("input");
+  pickNamed("Darkvision").fire("click");
+  equal("picking one adds it and closes the picker", [drawerOpen(), card("Darkvision") !== undefined], [false, true]);
+  tap(els.main, "+ Add a feature");
+  pickNamed("Write your own…").fire("click");
+  const [nameField, textField] = els.drawerbody.find("field-input");
+  nameField.value = "Lucky Coin";
+  nameField.fire("input");
+  textField.value = "Once a day, reroll a 1.";
+  textField.fire("input");
+  tap(els.drawerbody, "Add it");
+  equal("your own feature lands on the sheet with Remove", [card("Lucky Coin").find("feature-text")[0].textContent, byText(card("Lucky Coin"), "Remove") !== undefined],
+    ["Once a day, reroll a 1.", true]);
+}
+
 section("Whimsy");
 {
   fresh();

@@ -1,15 +1,6 @@
 import {el} from "../dom.js";
-import {actionButton, editableField} from "../controls.js";
+import {actionButton, editableField, pickButton} from "../controls.js";
 import {openDrawer} from "./drawer.js";
-
-function choiceRow(name, line, isChosen, onPress){
-  const pick = el("button", "pick");
-  pick.type = "button";
-  pick.dataset.on = isChosen ? "on" : "off";
-  pick.append(el("b", "pick-name", name), el("span", "pick-effect", line));
-  pick.addEventListener("click", onPress);
-  return pick;
-}
 
 function openOwnForm(menu){
   const body = openDrawer(menu.title);
@@ -27,10 +18,10 @@ function openOwnForm(menu){
 export function openChoiceDrawer(menu){
   const body = openDrawer(menu.title);
   const list = el("div", "pick-list");
-  menu.choices.forEach(choice => list.appendChild(choiceRow(choice.name, choice.line, choice.id === menu.chosenId, () => {
+  menu.choices.forEach(choice => list.appendChild(pickButton(choice.name, choice.line, () => {
     menu.onChoose(choice.id);
     menu.onDone();
-  })));
-  list.appendChild(choiceRow("Other…", menu.own.hint, menu.chosenId === null && Boolean(menu.own.value), () => openOwnForm(menu)));
+  }, choice.id === menu.chosenId)));
+  list.appendChild(pickButton("Other…", menu.own.hint, () => openOwnForm(menu), menu.chosenId === null && Boolean(menu.own.value)));
   body.append(el("p", "drawer-hint", menu.hint), list);
 }

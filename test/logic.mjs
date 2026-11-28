@@ -9,7 +9,8 @@ const {SAMPLE_CHARACTER} = await import("../src/data/sampleCharacter.js");
 const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} = await import("../src/data/constants.js");
 const {SRD_FEATURES} = await import("../src/data/srdFeatures.js");
 const {SRD_FEATURE_EXTRAS, MIMIC_FEATURES} = await import("../src/data/features.js");
-const {featuresOf} = await import("../src/rules/features.js");
+const featureRules = await import("../src/rules/features.js");
+const {featuresOf} = featureRules;
 const sheet = await import("../src/rules/sheet.js");
 const classes = await import("../src/rules/classes.js");
 const races = await import("../src/rules/races.js");
@@ -287,6 +288,39 @@ section("Features follow class, level and race");
   equal("a minimum holds when the ability is low", sheet.formulaValue({...c, scores: {...c.scores, cha: 6}}, {ability: "cha", min: 1}), 1);
   equal("an SRD class knows its spellcasting ability; an own class keeps what it had", [classes.spellcastingAbility(c), classes.spellcastingAbility(classes.withSrdClass(c, "srd_wizard")),
     classes.spellcastingAbility(classes.withSrdClass(c, "srd_fighter")), classes.spellcastingAbility(classes.withOwnClass(c, "Oathbound"))], ["cha", "int", null, "cha"]);
+}
+
+section("Feature cards and edits");
+{
+  const c = nawe();
+  const fighter = classes.withSrdClass(c, "srd_fighter");
+  const style = featuresOf({...fighter, hiddenFeatures: []}).find(one => one.id === "srd_fighter_fighting-style");
+  equal("a long SRD rule leads with its first paragraph and has more to read", [featureRules.featureLead(style).startsWith("You adopt a particular style"),
+    featureRules.featureLead(style).includes("Archery"), featureRules.hasFullRule(style)], [true, false, true]);
+  const smite = featuresOf(c).find(one => one.id === DIVINE_SMITE);
+  const shell = featuresOf(c).find(one => one.id === SHELL_DEFENSE);
+  equal("a summary leads when there is one; a short rule of our own has nothing more", [featureRules.featureLead(smite), featureRules.hasFullRule(smite), featureRules.hasFullRule(shell)],
+    [smite.summary, true, false]);
+  const names = character => featuresOf(character).map(feature => feature.name);
+  const hidden = featureRules.withHiddenFeature(c, DIVINE_SENSE);
+  equal("hiding a class feature moves it to the hidden list, showing brings it back", [names(hidden).includes("Divine Sense"),
+    featureRules.hiddenFeaturesOf(hidden).map(feature => feature.name).includes("Divine Sense"), names(featureRules.withShownFeature(hidden, DIVINE_SENSE)).includes("Divine Sense")],
+    [false, true, true]);
+  equal("removing an extra takes it off", names(featureRules.withoutFeature(c, SHELL_DEFENSE)).includes("Shell Defense"), false);
+  equal("adding a hidden class feature unhides it, adding twice does nothing, adding another class's feature makes it an extra",
+    [featureRules.withFeature(hidden, {id: DIVINE_SENSE}).hiddenFeatures.includes(DIVINE_SENSE), featureRules.withFeature(c, {id: SHELL_DEFENSE}).features.length,
+      names(featureRules.withFeature(c, {id: "srd_fighter_second-wind"})).at(-1)], [false, c.features.length, "Second Wind"]);
+  const search = (query, scope) => featureRules.searchFeatures(c, {query, scope}).map(({feature, origin}) => feature.name + " · " + origin);
+  check("your class's list leaves out what's already on the sheet and names where each comes from",
+    search("", "class").includes("Improved Divine Smite · Paladin 11") && !search("", "class").some(line => line.startsWith("Lay on Hands")));
+  check("every class reaches other classes and subclasses", search("second wind", "classes").includes("Second Wind · Fighter 1") && search("", "classes").includes("Holy Nimbus · Oath of Devotion 20"));
+  check("races list SRD and Mimic traits", search("", "races").includes("Darkvision · Hill Dwarf") && !search("", "races").includes("Shell Defense · Tortle"));
+  equal("a name match ranks above a text match", search("smite", "class")[0], "Improved Divine Smite · Paladin 11");
+  equal("an own class searches every class by default", featureRules.defaultFeatureScope(classes.withOwnClass(c, "Oathbound")), "classes");
+  fresh();
+  characterStore.addOwnFeature("Lucky Coin", "Once a day, reroll a 1.");
+  const coin = featuresOf(state.character).at(-1);
+  equal("an own feature is saved whole with a custom id", [coin.name, coin.text, /^custom_[0-9a-f]{16}$/.test(coin.id), coin.tracker], ["Lucky Coin", "Once a day, reroll a 1.", true, null]);
 }
 
 section("Building a new character");

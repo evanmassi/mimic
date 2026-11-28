@@ -4,9 +4,8 @@ import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
 import {loadRoster, saveRoster, loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes,
   loadLastBackup, eraseCharacter} from "./storage.js";
+import {newId} from "./ids.js";
 
-// PITFALL: crypto.randomUUID exists only on https and localhost, and a phone testing over the LAN loads plain http.
-const newCharacterId = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), byte => byte.toString(16).padStart(2, "0")).join("");
 
 const sampleEntry = () => ({character: structuredClone(SAMPLE_CHARACTER), play: null, notes: structuredClone(SAMPLE_NOTES)});
 
@@ -17,7 +16,7 @@ function writeEntry(id, {character, play, notes}){
 }
 
 function startRoster(){
-  const id = newCharacterId();
+  const id = newId();
   writeEntry(id, sampleEntry());
   const roster = {activeId: id, ids: [id]};
   saveRoster(roster);
@@ -52,7 +51,7 @@ export function switchCharacter(id){
 }
 
 export function addCharacter(entry, keptId){
-  const id = keptId || newCharacterId();
+  const id = keptId || newId();
   writeEntry(id, entry);
   setRoster({activeId: id, ids: [...state.roster.ids, id]});
 }

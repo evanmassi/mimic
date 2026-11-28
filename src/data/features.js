@@ -34,6 +34,13 @@ export const SRD_FEATURE_EXTRAS = {
   "srd_wizard_arcane-recovery": {tracker: {kind: "uses", max: {base: 1}, recharge: "long"}}
 };
 
+export const MIMIC_ORIGINS = {
+  "mimic_tortle_shell-defense": {kind: "race", classId: null, label: "Tortle"},
+  "mimic_tortle_hold-breath": {kind: "race", classId: null, label: "Tortle"},
+  "mimic_oath-of-the-ancients_channel-divinity": {kind: "class", classId: "srd_paladin", label: "Oath of the Ancients 3"},
+  "mimic_oath-of-the-ancients_aura-of-warding": {kind: "class", classId: "srd_paladin", label: "Oath of the Ancients 7"}
+};
+
 export const MIMIC_FEATURES = {
   "mimic_tortle_shell-defense": {name: "Shell Defense",
     text: "Action: withdraw into your shell. +4 AC and advantage on STR and CON saves. You are prone, speed 0, disadvantage on DEX saves, no reactions. Bonus action to emerge.",

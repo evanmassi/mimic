@@ -6,6 +6,8 @@ import {spellEntry} from "../rules/spells.js";
 import {characterLevel, slotTotals, withSrdClass, withOwnClass, withSrdSubclass, withOwnSubclass, withLevel, withHitDie,
   withSlotTotal} from "../rules/classes.js";
 import {withSrdRace, withOwnRace, withSpeed} from "../rules/races.js";
+import {withHiddenFeature, withShownFeature, withoutFeature, withFeature} from "../rules/features.js";
+import {newId} from "./ids.js";
 
 function save(next){
   state.character = next;
@@ -49,6 +51,13 @@ export const chooseSubclass = subclassId => commit(withSrdSubclass(character(), 
 export const useOwnSubclass = name => commit(withOwnSubclass(character(), name));
 export const chooseRace = raceId => commit(withSrdRace(character(), raceId));
 export const useOwnRace = name => commit(withOwnRace(character(), name));
+
+export const hideFeature = id => commit(withHiddenFeature(character(), id));
+export const showFeature = id => commit(withShownFeature(character(), id));
+export const removeFeature = id => commit(withoutFeature(character(), id));
+export const addFeature = id => commit(withFeature(character(), {id}));
+export const addOwnFeature = (name, text) =>
+  commit(withFeature(character(), {id: "custom_" + newId(), name, text, summary: null, tracker: null, effects: null, source: null}));
 
 export const toggleSaveProficiency = key =>
   commit({...character(), saveProficiencies: toggled(character().saveProficiencies, key)});

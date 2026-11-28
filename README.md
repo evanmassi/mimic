@@ -22,7 +22,9 @@ Open it at **https://evanmassi.github.io/mimic/**
 - Spell slots are sapphires, a shade deeper at each level, that you tap to spend or get back, each one on its own.
 - Tracks features: uses that come back on a rest, pools like Lay on Hands (tap the vial to heal yourself, heal an
   ally or cure, with a preview of where each leaves you), switches like a Tortle's Shell Defense (a shell you tap to withdraw, with the +4 shown on your AC)
-  that change your AC and speed, and Divine Smite buttons that spend a slot.
+  that change your AC and speed, and Divine Smite buttons that spend a slot. Your class and race features appear on
+  their own as you level, each with the full rule a tap away; with the Edit quill you can hide one, or add any feature
+  from the SRD or write your own.
 - Short and long rests bring back what they should.
 - Keeps more than one character. Tap the name at the top to switch, start a new one, or swipe one left to delete it.
   Each keeps its own sheet, session and notes.

@@ -3,7 +3,8 @@ import {state, openPoolTray, closeTray} from "../store/state.js";
 import {toggleUse, spendPool, restorePool, toggleActive, spendSlot} from "../store/play.js";
 import {formulaValue, slotDice, slotsLeft, hpMax} from "../rules/sheet.js";
 import {healed, poolDrag} from "../rules/play.js";
-import {featuresOf} from "../rules/features.js";
+import {featuresOf, hiddenFeaturesOf, grantedFeatureIds, featureLead, hasFullRule} from "../rules/features.js";
+import {hideFeature, showFeature, removeFeature} from "../store/character.js";
 import {slotTotals} from "../rules/classes.js";
 import {signed} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
@@ -13,6 +14,8 @@ import {el} from "./dom.js";
 import {actionButton, amountRow} from "./controls.js";
 import {makeScroll, rollUp} from "./scroll.js";
 import {playSlotSpent} from "./hud.js";
+import {openFeatureDrawer} from "./drawers/featureDrawer.js";
+import {openFeaturePicker} from "./drawers/featurePickerDrawer.js";
 
 const poolSpent = feature => state.play.spent[feature.id] || 0;
 
@@ -163,33 +166,54 @@ function slotSpendTracker(feature){
 
 const TRACKERS = {uses: usesTracker, pool: poolTracker, toggle: toggleTracker, slotSpend: slotSpendTracker};
 
+function headExtras(feature, tracker){
+  const kind = feature.tracker && feature.tracker.kind;
+  if(kind === "uses") return [tracker];
+  if(kind === "pool") return [el("span", "tracker-note", RECHARGE_LABEL[feature.tracker.recharge])];
+  if(kind === "toggle" && feature.tracker.stamp && state.play.active.includes(feature.id)) return [el("span", "toggle-stamp", feature.tracker.stamp)];
+  return [];
+}
+
+function editAction(feature, isGranted){
+  return isGranted ? actionButton("Hide", {}, () => hideFeature(feature.id)) : actionButton("Remove", {tone: "blood"}, () => removeFeature(feature.id));
+}
+
+function featureCard(feature, isGranted){
+  const item = el("div", "feature");
+  item.dataset.active = state.play.active.includes(feature.id) ? "on" : "off";
+  const tracker = feature.tracker ? TRACKERS[feature.tracker.kind](feature) : null;
+  const head = el("div", "feature-head");
+  head.append(el("h3", "feature-name", feature.name), ...headExtras(feature, tracker));
+  if(state.isEditing) head.appendChild(editAction(feature, isGranted));
+  item.appendChild(head);
+  if(tracker && feature.tracker.kind !== "uses") item.appendChild(tracker);
+  item.appendChild(el("p", "feature-text", featureLead(feature)));
+  if(hasFullRule(feature)){
+    const more = el("button", "feature-more", "Read the full rule ▸");
+    more.type = "button";
+    more.addEventListener("click", () => openFeatureDrawer(feature));
+    item.appendChild(more);
+  }
+  return item;
+}
+
+function editTools(){
+  const tools = el("div", "feature-tools");
+  const hidden = hiddenFeaturesOf(state.character);
+  if(hidden.length){
+    const row = el("div", "chip-row");
+    hidden.forEach(feature => row.appendChild(actionButton(feature.name, {}, () => showFeature(feature.id))));
+    tools.append(el("span", "stat-label", "Hidden · tap one to bring it back"), row);
+  }
+  tools.appendChild(actionButton("+ Add a feature", {}, openFeaturePicker));
+  return tools;
+}
+
 export function renderFeatures(main){
   const box = makeFrame(el("section"), "Features & traits");
-  featuresOf(state.character).forEach(feature => {
-    const item = el("div", "feature");
-    item.dataset.active = state.play.active.includes(feature.id) ? "on" : "off";
-    const name = el("h3", "feature-name", feature.name);
-    const tracker = feature.tracker ? TRACKERS[feature.tracker.kind](feature) : null;
-    if(tracker && feature.tracker.kind === "uses"){
-      const head = el("div", "feature-head");
-      head.append(name, tracker);
-      item.appendChild(head);
-    }else if(tracker && feature.tracker.kind === "toggle"){
-      const head = el("div", "feature-head");
-      head.appendChild(name);
-      if(feature.tracker.stamp && state.play.active.includes(feature.id)) head.appendChild(el("span", "toggle-stamp", feature.tracker.stamp));
-      item.append(head, tracker);
-    }else if(tracker && feature.tracker.kind === "pool"){
-      const head = el("div", "feature-head");
-      head.append(name, el("span", "tracker-note", RECHARGE_LABEL[feature.tracker.recharge]));
-      item.append(head, tracker);
-    }else{
-      item.appendChild(name);
-      if(tracker) item.appendChild(tracker);
-    }
-    item.appendChild(el("p", "feature-text", feature.summary || feature.text));
-    box.appendChild(item);
-  });
+  const granted = grantedFeatureIds(state.character);
+  featuresOf(state.character).forEach(feature => box.appendChild(featureCard(feature, granted.includes(feature.id))));
+  if(state.isEditing) box.appendChild(editTools());
   main.appendChild(box);
   shownActive = state.play.active;
 }

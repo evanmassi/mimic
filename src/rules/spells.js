@@ -1,4 +1,4 @@
-const flat = text => text.toLowerCase().replace(/['’]/g, "");
+import {foldedText as flat} from "./format.js";
 
 export function searchSpells(library, {query, level, className}){
   const words = flat(query).split(/\s+/).filter(Boolean);
