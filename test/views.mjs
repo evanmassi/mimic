@@ -645,13 +645,19 @@ section("The Story chapter");
   equal("pictures swipe in a carousel with a dot each", [frame("Character appearance").find("carousel-slide").length, frame("Character appearance").find("carousel-dot").map(dot => dot.dataset.on)],
     [2, ["on", "off"]]);
   check("removing is only offered while editing", byText(frame("Character appearance"), "Remove this one") === undefined);
-  equal("the backstory shows its opening with Read it all", [frame("Character backstory").find("story-text")[0].textContent.startsWith("Born on a small uncharted island"),
-    frame("Character backstory").find("feature-more")[0].textContent], [true, "Read it all ▸"]);
-  frame("Character backstory").find("feature-more")[0].fire("click");
-  equal("Read it all opens the whole story to read and write", [frame("Character backstory").find("field-input").length, byText(frame("Character backstory"), "Fold it up") !== undefined], [1, true]);
-  tap(frame("Character backstory"), "Fold it up");
-  equal("Fold it up closes it again", frame("Character backstory").find("story-text").length, 1);
+  const story = () => frame("Character backstory").find("story-body")[0];
+  const toggle = () => frame("Character backstory").find("feature-more")[0];
+  equal("the backstory is rolled up to its opening, every paragraph already set in the same type",
+    [story().dataset.open, story().find("story-text").length, story().find("story-text")[0].textContent.startsWith("Born on a small uncharted island"), toggle().textContent],
+    ["off", 20, true, "Unroll the tale ▾"]);
+  toggle().fire("click");
+  equal("unrolling opens it in place to read, with no box to type in", [story().dataset.open, frame("Character backstory").find("field-input").length, toggle().textContent],
+    ["on", 0, "Roll it up ▴"]);
+  equal("it grows smoothly from the rolled-up height to the full one", story().style.maxHeight, "0px");
+  toggle().fire("click");
+  equal("rolling it up closes it again", story().dataset.open, "off");
   tap(els.hud, "Edit");
+  equal("with the quill on, the backstory is a box to write in", frame("Character backstory").find("field-input").length, 1);
   tap(frame("Character appearance"), "Remove this one");
   equal("in edit mode a picture can be removed", state.portraits, ["data:image/jpeg;base64,BBB"]);
   equal("allies and treasure are ruled lists", [frame("Allies & organizations").find("ruled").length, frame("Treasure").find("ruled").length], [1, 1]);

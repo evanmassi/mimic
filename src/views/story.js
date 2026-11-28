@@ -56,22 +56,43 @@ function pictures(){
   return box;
 }
 
+let shownBackstoryOpen = null;
+
+function unrollFrom(body, wasOpen){
+  requestAnimationFrame(() => {
+    const closed = getComputedStyle(body).getPropertyValue("--story-closed");
+    const full = body.scrollHeight + "px";
+    body.style.maxHeight = wasOpen ? full : closed;
+    body.getBoundingClientRect();
+    body.style.maxHeight = wasOpen ? closed : full;
+  });
+}
+
 function backstory(){
   const box = makeFrame(el("section"), "Character backstory");
   const text = state.character.backstory;
-  const [opening, ...rest] = text.split(/\n\s*\n/);
-  if(!text || state.isBackstoryOpen){
+  if(state.isEditing){
     box.appendChild(editableField("paragraph", text, next => setField("backstory", next), "Character backstory"));
-    if(rest.length) box.appendChild(actionButton("Fold it up", {}, toggleBackstoryOpen));
     return box;
   }
-  box.appendChild(el("p", "story-text", opening));
-  if(rest.length){
-    const more = el("button", "feature-more", "Read it all ▸");
-    more.type = "button";
-    more.addEventListener("click", toggleBackstoryOpen);
-    box.appendChild(more);
+  if(!text){
+    box.appendChild(el("p", "story-empty", "No backstory yet. Write it with the quill."));
+    return box;
   }
+  const paragraphs = text.split(/\n\s*\n/);
+  const isOpen = state.isBackstoryOpen && paragraphs.length > 1;
+  const body = el("div", "story-body");
+  body.dataset.open = isOpen ? "on" : "off";
+  paragraphs.forEach(paragraph => body.appendChild(el("p", "story-text", paragraph)));
+  box.appendChild(body);
+  if(paragraphs.length > 1){
+    const toggle = el("button", "feature-more", isOpen ? "Roll it up ▴" : "Unroll the tale ▾");
+    toggle.type = "button";
+    toggle.addEventListener("click", toggleBackstoryOpen);
+    box.appendChild(toggle);
+  }
+  if(shownBackstoryOpen !== null && shownBackstoryOpen !== isOpen) unrollFrom(body, shownBackstoryOpen);
+  shownBackstoryOpen = isOpen;
   return box;
 }
 
