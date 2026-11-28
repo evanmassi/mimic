@@ -1,4 +1,5 @@
 import {state} from "../../store/state.js";
+import {featuresOf} from "../../rules/features.js";
 import {shortRest, longRest} from "../../store/play.js";
 import {spawnFx} from "../../ui/fx.js";
 import {el} from "../dom.js";
@@ -17,7 +18,7 @@ function restChoice(name, detail, onRest){
 
 export function openRestDrawer(){
   const body = openDrawer("Rest");
-  const shortNames = state.character.features
+  const shortNames = featuresOf(state.character)
     .filter(feature => feature.tracker && feature.tracker.recharge === "short")
     .map(feature => feature.name);
   const shortDetail = (shortNames.length ? shortNames.join(", ") + " come back. " : "") +

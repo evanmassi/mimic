@@ -1,4 +1,5 @@
 import {ABILITIES, SKILLS} from "../data/abilities.js";
+import {featuresOf} from "./features.js";
 import {CONDITIONS, EXHAUSTION_CHECKS_DISADVANTAGED, EXHAUSTION_SPEED_HALVED, EXHAUSTION_ROLLS_DISADVANTAGED, EXHAUSTION_HP_HALVED,
   EXHAUSTION_SPEED_ZERO} from "../data/conditions.js";
 
@@ -34,12 +35,12 @@ export const formulaValue = (character, formula) =>
 export const slotDice = (tracker, slotLevel) =>
   Math.min(tracker.maxDice, tracker.baseDice + slotLevel - 1) + tracker.die;
 
-const toggledEffects = (character, play) => character.features
+const toggledEffects = (character, play) => featuresOf(character)
   .filter(feature => feature.tracker && feature.tracker.kind === "toggle" && play.active.includes(feature.id))
   .map(feature => feature.tracker.effects);
 
 const activeEffects = (character, play) =>
-  [...character.features.filter(feature => feature.effects).map(feature => feature.effects), ...toggledEffects(character, play)];
+  [...featuresOf(character).filter(feature => feature.effects).map(feature => feature.effects), ...toggledEffects(character, play)];
 
 export const armorClass = (character, play) =>
   activeEffects(character, play).reduce((ac, effects) => ac + (effects.acBonus || 0), character.armorClass);

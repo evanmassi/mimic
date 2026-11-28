@@ -69,6 +69,8 @@ for(const file of modules){
 equal("no file imports from a layer above it", upward, []);
 equal("only storage.js touches localStorage",
   modules.filter(file => file !== "src/store/storage.js" && /localStorage/.test(sourceOf(file))), []);
+equal("only rules/features.js reads a character's raw features",
+  modules.filter(file => file !== "src/rules/features.js" && /\.features\b/.test(sourceOf(file))), []);
 
 section("Rendered classes");
 const css = filesUnder(at("src"), ".css").map(read).join("\n");

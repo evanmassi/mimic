@@ -3,6 +3,7 @@ import {state, openPoolTray, closeTray} from "../store/state.js";
 import {toggleUse, spendPool, restorePool, toggleActive, spendSlot} from "../store/play.js";
 import {formulaValue, slotDice, slotsLeft, hpMax} from "../rules/sheet.js";
 import {healed, poolDrag} from "../rules/play.js";
+import {featuresOf} from "../rules/features.js";
 import {signed} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -163,7 +164,7 @@ const TRACKERS = {uses: usesTracker, pool: poolTracker, toggle: toggleTracker, s
 
 export function renderFeatures(main){
   const box = makeFrame(el("section"), "Features & traits");
-  state.character.features.forEach(feature => {
+  featuresOf(state.character).forEach(feature => {
     const item = el("div", "feature");
     item.dataset.active = state.play.active.includes(feature.id) ? "on" : "off";
     const name = el("h3", "feature-name", feature.name);

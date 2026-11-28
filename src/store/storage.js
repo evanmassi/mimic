@@ -1,5 +1,6 @@
-import {CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} from "../data/constants.js";
+import {CHARACTER_KEY, CHARACTER_V1_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} from "../data/constants.js";
 import {formulaValue} from "../rules/sheet.js";
+import {featuresOf, upgradedFromV1} from "../rules/features.js";
 
 function readJson(key){
   try{
@@ -12,13 +13,18 @@ function writeJson(key, value){
   try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
 }
 
-export const loadCharacter = () => readJson(CHARACTER_KEY);
+export function loadCharacter(){
+  const saved = readJson(CHARACTER_KEY);
+  if(saved) return saved;
+  const old = readJson(CHARACTER_V1_KEY);
+  return old ? upgradedFromV1(old) : null;
+}
 export const saveCharacter = character => writeJson(CHARACTER_KEY, character);
 
 const countToIndexes = spent => Array.isArray(spent) ? spent : Array.from({length: spent}, (_, index) => index);
 
 function usesToIndexes(character, id, spent){
-  const feature = character.features.find(one => one.id === id);
+  const feature = featuresOf(character).find(one => one.id === id);
   if(Array.isArray(spent) || !feature || !feature.tracker || feature.tracker.kind !== "uses") return spent;
   const max = formulaValue(character, feature.tracker.max);
   return Array.from({length: spent}, (_, at) => max - 1 - at);

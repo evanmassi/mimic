@@ -9,6 +9,7 @@ const {render} = await import("../src/views/app.js");
 const {mountDrawer} = await import("../src/views/drawers/drawer.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 const {TRAY_CLOSE_MS} = await import("../src/data/constants.js");
+const {FEATURES} = await import("../src/data/features.js");
 const playStoreView = await import("../src/store/play.js");
 const {openBackupDrawer} = await import("../src/views/drawers/backupDrawer.js");
 
@@ -234,7 +235,7 @@ section("Chapter tabs in the HUD");
   equal("tapping one scrolls there and underlines it", [window.scrolls.length, tabs().find(tab => tab.dataset.on === "on").textContent], [1, "Spells"]);
   render();
   equal("the underline survives a redraw", tabs().find(tab => tab.dataset.on === "on").textContent, "Spells");
-  state.character = {...state.character, spellcasting: null, features: state.character.features.filter(feature => !feature.tracker || feature.tracker.kind !== "slotSpend")};
+  state.character = {...state.character, spellcasting: null, features: state.character.features.filter(feature => feature.id !== "divineSmite")};
   render();
   check("no spellcasting, no Spells tab", !tabs().some(tab => tab.textContent === "Spells"));
 }
@@ -256,7 +257,7 @@ section("Shell Defense");
   equal("emerging restores AC, opens the shell and clears the stamp", [els.hud.find("hud-ac")[0].find("badge-value")[0].textContent, shell().find("toggle-token")[0].dataset.motion,
     shell().find("toggle-stamp").length, els.hud.find("badge-tag").length], ["19", "open", 0, 0]);
   const plain = state.character.features.map(feature => feature.id === "shellDefense"
-    ? {...feature, tracker: {kind: "toggle", onLabel: "Emerge", offLabel: "Withdraw", effects: feature.tracker.effects}} : feature);
+    ? {id: "shellDefense", tracker: {kind: "toggle", onLabel: "Emerge", offLabel: "Withdraw", effects: FEATURES.shellDefense.tracker.effects}} : feature);
   state.character = {...state.character, features: plain};
   render();
   tap(els.main, "Withdraw");

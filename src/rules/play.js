@@ -1,5 +1,6 @@
 import {HP_DRAG_FULL_SWIPE, DEATH_SAVE_COUNT, CONCENTRATION_MIN_DC} from "../data/constants.js";
 import {hpMax} from "./sheet.js";
+import {featuresOf} from "./features.js";
 
 const NO_DEATH_SAVES = {successes: 0, failures: 0};
 
@@ -42,7 +43,7 @@ export function dragAmount(dx, width, play, max){
   return Math.max(-(play.hp + play.tempHp), Math.min(max - play.hp, raw));
 }
 
-const rechargesOn = (character, recharges) => character.features
+const rechargesOn = (character, recharges) => featuresOf(character)
   .filter(feature => feature.tracker && recharges.includes(feature.tracker.recharge))
   .map(feature => feature.id);
 
