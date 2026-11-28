@@ -11,7 +11,7 @@ Open it at **https://evanmassi.github.io/mimic/**
   unroll quick steps (−10 to +10) and an amount box that shows where Damage, Heal or Temp HP would leave you. Temp HP
   comes off first.
 - Shows conditions, exhaustion and spell slots at the top too. Death saves appear when you drop to 0.
-- Chapter tabs under the HUD (Stats, Skills, Attacks, Spells, Features, Gear, Notes) jump around the long sheet and
+- Chapter tabs under the HUD (Stats, Skills, Attacks, Spells, Features, Gear, Story) jump around the long sheet and
   underline where you are.
 - Works out modifiers, saves, skills, passive perception, attack bonuses and spell DC from your scores and level.
   Pick your class and race from the SRD and your hit die, spell slots and speed follow; for anything else, choose

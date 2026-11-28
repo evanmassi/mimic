@@ -358,7 +358,7 @@ section("Chapter tabs in the HUD");
   fresh();
   const tabs = () => els.hud.find("chapter-tab");
   equal("one tab per chapter, the first underlined", [tabs().map(tab => tab.textContent), tabs()[0].dataset.on],
-    [["Stats", "Skills", "Attacks", "Spells", "Features", "Gear", "Story", "Notes"], "on"]);
+    [["Stats", "Skills", "Attacks", "Spells", "Features", "Gear", "Story"], "on"]);
   window.scrolls = [];
   tabs().find(tab => tab.textContent === "Spells").fire("click");
   equal("tapping one scrolls there and underlines it", [window.scrolls.length, tabs().find(tab => tab.dataset.on === "on").textContent], [1, "Spells"]);

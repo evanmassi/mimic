@@ -17,7 +17,7 @@ import {renderBackup} from "./backup.js";
 
 const SECTIONS = [[renderIdentity, "Stats"], [renderAbilities, null], [renderCombat, null], [renderProficiencies, "Skills"],
   [renderAttacks, "Attacks"], [renderSpells, "Spells"], [renderFeatures, "Features"], [renderEquipment, "Gear"],
-  [renderPersonality, "Story"], [renderStory, null], [renderNotes, "Notes"], [renderBackup, null]];
+  [renderPersonality, "Story"], [renderStory, null], [renderNotes, null], [renderBackup, null]];
 
 export function render(){
   const main = byId("main");
