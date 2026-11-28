@@ -1,4 +1,6 @@
 import {ROLL_LABEL} from "../data/constants.js";
+import {state} from "../store/state.js";
+import {setField} from "../store/character.js";
 import {characterLevel, characterClass} from "../rules/classes.js";
 import {makeButton} from "../ui/button.js";
 import {makeField} from "../ui/field.js";
@@ -130,4 +132,10 @@ export function editableField(kind, value, onSave, label){
   });
   if(isLong) setTimeout(() => grow(input));
   return makeField(input);
+}
+
+export function ruledList(field, label){
+  const list = editableField("lines", state.character[field], lines => setField(field, lines), label + ", one per line");
+  list.classList.add("ruled");
+  return list;
 }

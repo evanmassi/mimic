@@ -5,6 +5,7 @@ export const CHARACTER_KEY = "mimic.character.v1";
 export const PLAY_KEY = "mimic.play.v1";
 export const NOTES_KEY = "mimic.notes.v1";
 export const BACKUP_KEY = "mimic.backup.v1";
+export const PORTRAITS_KEY = "mimic.portraits.v1";
 export const BACKUP_FORMAT = 1;
 
 export const HP_DRAG_FULL_SWIPE = 0.6;
@@ -34,6 +35,9 @@ export const SPELL_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 export const HOMEMADE_SPELL_LEVEL = 1;
 export const MAX_SPELL_LEVEL = 9;
 export const MAX_CHARACTER_LEVEL = 20;
+export const MAX_PORTRAITS = 3;
+export const PORTRAIT_MAX_PX = 640;
+export const PORTRAIT_QUALITY = 0.82;
 export const ATTACK_ABILITIES = ["str", "dex"];
 export const NEW_ATTACK = {name: "New attack", ability: "str", magicBonus: 0, damageDice: "1d6", damageBonus: 0, damageType: "B"};
 

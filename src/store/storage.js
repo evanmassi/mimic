@@ -1,4 +1,4 @@
-import {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} from "../data/constants.js";
+import {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY, PORTRAITS_KEY} from "../data/constants.js";
 
 function readJson(key){
   try{
@@ -32,4 +32,7 @@ export const saveNotes = (id, notes) => writeJson(keyOf(NOTES_KEY, id), notes);
 export const loadLastBackup = id => readJson(keyOf(BACKUP_KEY, id));
 export const saveLastBackup = (id, savedAt) => writeJson(keyOf(BACKUP_KEY, id), savedAt);
 
-export const eraseCharacter = id => [CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY].forEach(key => removeKey(keyOf(key, id)));
+export const loadPortraits = id => readJson(keyOf(PORTRAITS_KEY, id));
+export const savePortraits = (id, portraits) => writeJson(keyOf(PORTRAITS_KEY, id), portraits);
+
+export const eraseCharacter = id => [CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY, PORTRAITS_KEY].forEach(key => removeKey(keyOf(key, id)));

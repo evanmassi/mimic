@@ -41,6 +41,8 @@ Open it at **https://evanmassi.github.io/mimic/**
 - Has a spellbook of nearly 2,000 openly licensed spells (both SRDs plus third-party and homebrew books, each
   labeled). Tap a spell to read it, pick which version you use, swap it for another, or add new ones. Spells from
   books that aren't openly licensed can be added by name, with your own text.
+- A Story chapter holds page 2: age, height and the rest, up to three pictures of your character to swipe between,
+  allies, treasure and your backstory.
 - Has a notes box you can type in or draw on.
 
 ## Put it on your phone

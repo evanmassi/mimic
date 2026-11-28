@@ -342,7 +342,7 @@ section("Chapter tabs in the HUD");
   fresh();
   const tabs = () => els.hud.find("chapter-tab");
   equal("one tab per chapter, the first underlined", [tabs().map(tab => tab.textContent), tabs()[0].dataset.on],
-    [["Stats", "Skills", "Attacks", "Spells", "Features", "Gear", "Notes"], "on"]);
+    [["Stats", "Skills", "Attacks", "Spells", "Features", "Gear", "Story", "Notes"], "on"]);
   window.scrolls = [];
   tabs().find(tab => tab.textContent === "Spells").fire("click");
   equal("tapping one scrolls there and underlines it", [window.scrolls.length, tabs().find(tab => tab.dataset.on === "on").textContent], [1, "Spells"]);
@@ -615,6 +615,30 @@ section("Preparing spells");
   row("Revivify").find("spell")[0].fire("click");
   await settle();
   check("tapping a name still opens the spell", drawerOpen() && els.drawertitle.textContent.includes("Revivify"));
+}
+
+section("The Story chapter");
+{
+  fresh();
+  const frame = label => els.main.find("frame-label").find(caption => caption.textContent === label).parentNode;
+  equal("the details strip shows page 2's top line", els.main.find("details-fields")[0].find("stat-value").map(value => value.textContent),
+    ["28", "5'8\"", "412 lbs", "Blue/Gray", "Brown/Green", "n/a"]);
+  equal("with no pictures it says so and offers to add one", [frame("Character appearance").find("story-empty").length, byText(frame("Character appearance"), "+ Add a picture") !== undefined], [1, true]);
+  state.portraits = ["data:image/jpeg;base64,AAA", "data:image/jpeg;base64,BBB"];
+  render();
+  equal("pictures swipe in a carousel with a dot each", [frame("Character appearance").find("carousel-slide").length, frame("Character appearance").find("carousel-dot").map(dot => dot.dataset.on)],
+    [2, ["on", "off"]]);
+  check("removing is only offered while editing", byText(frame("Character appearance"), "Remove this one") === undefined);
+  equal("the backstory shows its opening with Read it all", [frame("Character backstory").find("story-text")[0].textContent.startsWith("Born on a small uncharted island"),
+    frame("Character backstory").find("feature-more")[0].textContent], [true, "Read it all ▸"]);
+  frame("Character backstory").find("feature-more")[0].fire("click");
+  equal("Read it all opens the whole story to read and write", [frame("Character backstory").find("field-input").length, byText(frame("Character backstory"), "Fold it up") !== undefined], [1, true]);
+  tap(frame("Character backstory"), "Fold it up");
+  equal("Fold it up closes it again", frame("Character backstory").find("story-text").length, 1);
+  tap(els.hud, "Edit");
+  tap(frame("Character appearance"), "Remove this one");
+  equal("in edit mode a picture can be removed", state.portraits, ["data:image/jpeg;base64,BBB"]);
+  equal("allies and treasure are ruled lists", [frame("Allies & organizations").find("ruled").length, frame("Treasure").find("ruled").length], [1, 1]);
 }
 
 section("Whimsy");

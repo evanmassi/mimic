@@ -6,7 +6,7 @@ installStorage();
 
 const {SKILLS} = await import("../src/data/abilities.js");
 const {SAMPLE_CHARACTER} = await import("../src/data/sampleCharacter.js");
-const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} = await import("../src/data/constants.js");
+const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY, PORTRAITS_KEY} = await import("../src/data/constants.js");
 const {SRD_FEATURES} = await import("../src/data/srdFeatures.js");
 const {SRD_FEATURE_EXTRAS, MIMIC_FEATURES} = await import("../src/data/features.js");
 const featureRules = await import("../src/rules/features.js");
@@ -29,6 +29,7 @@ const {levelLabel} = await import("../src/rules/format.js");
 const {SPELL_SOURCES} = await import("../src/data/spellSources.js");
 const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
+const portraitStore = await import("../src/store/portraits.js");
 const {newCharacter} = await import("../src/rules/newCharacter.js");
 const {spellBudget, castOptions} = await import("../src/rules/spellcasting.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
@@ -153,15 +154,15 @@ section("Backups");
   fresh();
   playStore.takeDamage(30);
   const savedAt = "2026-11-20T18:00:00.000Z";
-  const file = JSON.stringify(backupRules.makeBackup(state.roster.activeId, state.character, state.play, state.notes, savedAt));
+  const file = JSON.stringify(backupRules.makeBackup(state.roster.activeId, state.character, state.play, state.notes, ["data:image/jpeg;base64,AAA"], savedAt));
   const read = backupRules.readBackup(file);
-  equal("a backup reads back the character's id, sheet, session and notes", [read.characterId, read.character.name, read.play.hp, read.notes.text, read.savedAt],
-    [state.roster.activeId, "Nawe Ironshell", 76, state.notes.text, savedAt]);
+  equal("a backup reads back the character's id, sheet, session, notes and pictures", [read.characterId, read.character.name, read.play.hp, read.notes.text, read.portraits, read.savedAt],
+    [state.roster.activeId, "Nawe Ironshell", 76, state.notes.text, ["data:image/jpeg;base64,AAA"], savedAt]);
   equal("the file is named for the character and day", backupRules.backupFileName(state.character, savedAt), "Nawe Ironshell - Mimic backup 2026-11-20.json");
   equal("anything else is turned away", ["not json", "{}", JSON.stringify({app: "mimic", format: 99, character: read.character}), JSON.stringify({app: "other", format: 1, character: read.character}),
     JSON.stringify({app: "mimic", format: 1, character: {name: "No scores", level: 1}})].map(backupRules.readBackup), [null, null, null, null, null]);
   const bare = backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: read.character}));
-  equal("a backup without a session or id starts a fresh session and has no id", [bare.play.hp, bare.characterId], [106, null]);
+  equal("a backup without a session, id or pictures starts fresh and has none", [bare.play.hp, bare.characterId, bare.portraits], [106, null, []]);
   playStore.takeDamage(5);
   backupStore.restoreBackup({...read, character: classes.withLevel(read.character, 11)});
   equal("restoring a character on the roster replaces it and clears undo", [state.roster.ids.length, classes.characterLevel(state.character), state.play.hp, state.history.length], [1, 11, 76, 0]);
@@ -394,6 +395,29 @@ section("Casting");
   equal("losing concentration forgets it too", state.play.concentratingOn, null);
   characterStore.toggleAlwaysPrepared(0);
   equal("a spell can be marked always prepared", state.character.spellcasting.spells[0].isAlwaysPrepared, true);
+}
+
+section("Page 2: story and pictures");
+{
+  fresh();
+  equal("Nawe's details and backstory come from his paper page 2 and his own notes", [state.character.appearance.weight, state.character.allies,
+    state.character.backstory.startsWith("Born on a small uncharted island"), state.character.backstory.split("\n\n").length], ["412 lbs", ["Ilmater, God of Endurance (Lawful Good)"], true, 20]);
+  characterStore.setAppearance("eyes", "Sea green");
+  hydrate();
+  equal("details save", state.character.appearance.eyes, "Sea green");
+  ["a", "b", "c", "d"].forEach(picture => portraitStore.addPortrait(picture));
+  equal("up to three pictures are kept, saved under the character", [state.portraits, stored(PORTRAITS_KEY)], [["a", "b", "c"], ["a", "b", "c"]]);
+  portraitStore.removePortrait(1);
+  hydrate();
+  equal("removing one keeps the rest in order after a reload", state.portraits, ["a", "c"]);
+  const id = state.roster.activeId;
+  roster.createCharacter(newCharacter({name: "Maren", classChoice: {id: "srd_cleric", name: null}, level: 1, raceChoice: {id: "srd_human", name: null}}));
+  equal("each character has its own pictures, and a new one starts blank", [state.portraits, state.character.backstory, state.character.treasure], [[], "", []]);
+  const maren = state.roster.activeId;
+  portraitStore.addPortrait("m");
+  roster.switchCharacter(id);
+  roster.deleteCharacter(maren);
+  equal("deleting a character erases its pictures and leaves the others'", [stored(PORTRAITS_KEY, maren), stored(PORTRAITS_KEY, id)], [null, ["a", "c"]]);
 }
 
 section("Building a new character");

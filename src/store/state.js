@@ -1,7 +1,7 @@
-import {saveCharacter, savePlay, saveNotes} from "./storage.js";
+import {saveCharacter, savePlay, saveNotes, savePortraits} from "./storage.js";
 
-export const state = {roster: null, character: null, play: null, notes: null, isEditing: false, openAttack: null, tray: null,
-  history: [], notice: null, lastBackup: null, isBackupOpen: false};
+export const state = {roster: null, character: null, play: null, notes: null, portraits: [], isEditing: false, openAttack: null,
+  tray: null, history: [], notice: null, lastBackup: null, isBackupOpen: false, isBackstoryOpen: false};
 
 function channel(){
   const listeners = new Set();
@@ -15,6 +15,11 @@ export const changes = channel();
 
 export function toggleEditing(){
   state.isEditing = !state.isEditing;
+  changes.notify();
+}
+
+export function toggleBackstoryOpen(){
+  state.isBackstoryOpen = !state.isBackstoryOpen;
   changes.notify();
 }
 
@@ -51,3 +56,4 @@ export function closeTray(){
 export function persistCharacter(){ saveCharacter(state.roster.activeId, state.character); }
 export function persistPlay(){ savePlay(state.roster.activeId, state.play); }
 export function persistNotes(){ saveNotes(state.roster.activeId, state.notes); }
+export function persistPortraits(){ savePortraits(state.roster.activeId, state.portraits); }

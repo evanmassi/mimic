@@ -18,7 +18,11 @@ export const BLANK_CHARACTER = {
   otherProficiencies: [],
   equipment: [],
   coins: {cp: 0, sp: 0, ep: 0, gp: 0, pp: 0},
-  personality: {traits: "", ideals: "", bonds: "", flaws: ""}
+  personality: {traits: "", ideals: "", bonds: "", flaws: ""},
+  appearance: {age: "", height: "", weight: "", eyes: "", skin: "", hair: ""},
+  allies: [],
+  backstory: "",
+  treasure: []
 };
 
 export const BLANK_NOTES = {text: "", drawing: null};

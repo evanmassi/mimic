@@ -12,11 +12,12 @@ import {renderFeatures} from "./features.js";
 import {renderEquipment} from "./equipment.js";
 import {renderPersonality} from "./personality.js";
 import {renderNotes} from "./notes.js";
+import {renderStory} from "./story.js";
 import {renderBackup} from "./backup.js";
 
 const SECTIONS = [[renderIdentity, "Stats"], [renderAbilities, null], [renderCombat, null], [renderProficiencies, "Skills"],
   [renderAttacks, "Attacks"], [renderSpells, "Spells"], [renderFeatures, "Features"], [renderEquipment, "Gear"],
-  [renderPersonality, "Notes"], [renderNotes, null], [renderBackup, null]];
+  [renderPersonality, "Story"], [renderStory, null], [renderNotes, "Notes"], [renderBackup, null]];
 
 export function render(){
   const main = byId("main");

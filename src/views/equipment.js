@@ -1,15 +1,9 @@
 import {COINS} from "../data/constants.js";
 import {state} from "../store/state.js";
-import {setCoin, setField} from "../store/character.js";
+import {setCoin} from "../store/character.js";
 import {makeFrame} from "../ui/frame.js";
 import {el} from "./dom.js";
-import {editableField} from "./controls.js";
-
-function ruledList(field, label){
-  const list = editableField("lines", state.character[field], lines => setField(field, lines), label + ", one per line");
-  list.classList.add("ruled");
-  return list;
-}
+import {editableField, ruledList} from "./controls.js";
 
 function coinBox(coin){
   const box = el("label", "coin");

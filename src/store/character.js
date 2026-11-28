@@ -34,6 +34,7 @@ const editAttacks = edit => ({...character(), attacks: edit(character().attacks)
 export const setField = (field, value) => save({...character(), [field]: value});
 export const setScore = (key, value) => save({...character(), scores: {...character().scores, [key]: value}});
 export const setCoin = (coin, value) => save({...character(), coins: {...character().coins, [coin]: value}});
+export const setAppearance = (key, value) => save({...character(), appearance: {...character().appearance, [key]: value}});
 export const setPersonality = (key, value) => save({...character(), personality: {...character().personality, [key]: value}});
 export const setAttack = (index, field, value) =>
   save(editAttacks(attacks => attacks.map((attack, at) => at === index ? {...attack, [field]: value} : attack)));

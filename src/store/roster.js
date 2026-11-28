@@ -4,16 +4,17 @@ import {isCharacter} from "../rules/characterShape.js";
 import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
 import {loadRoster, saveRoster, loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes,
-  loadLastBackup, eraseCharacter} from "./storage.js";
+  loadLastBackup, eraseCharacter, loadPortraits, savePortraits} from "./storage.js";
 import {newId} from "./ids.js";
 
 
 const sampleEntry = () => ({character: structuredClone(SAMPLE_CHARACTER), play: null, notes: structuredClone(SAMPLE_NOTES)});
 
-function writeEntry(id, {character, play, notes}){
+function writeEntry(id, {character, play, notes, portraits}){
   saveCharacter(id, character);
   savePlay(id, play || newPlay(character));
   saveNotes(id, notes);
+  savePortraits(id, portraits || []);
 }
 
 const NO_ROSTER = {activeId: null, ids: []};
@@ -36,7 +37,9 @@ export function hydrate(){
   state.character = loadCharacter(id);
   state.play = loadPlay(id) || newPlay(state.character);
   state.notes = loadNotes(id) || structuredClone(BLANK_NOTES);
+  state.portraits = loadPortraits(id) || [];
   state.lastBackup = loadLastBackup(id);
+  state.isBackstoryOpen = false;
   state.history = [];
   state.notice = null;
   state.tray = null;
