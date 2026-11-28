@@ -1,6 +1,6 @@
 import {SAMPLE_CHARACTER, SAMPLE_NOTES} from "../data/sampleCharacter.js";
 import {BLANK_NOTES} from "../data/blankCharacter.js";
-import {isCharacter} from "../rules/characterShape.js";
+import {isCharacter, withCharacterDefaults, withPlayDefaults} from "../rules/characterShape.js";
 import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
 import {loadRoster, saveRoster, loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes,
@@ -34,8 +34,8 @@ export function hydrate(){
   state.roster = playableRoster(saved);
   if(state.roster !== saved) saveRoster(state.roster);
   const id = state.roster.activeId;
-  state.character = loadCharacter(id);
-  state.play = loadPlay(id) || newPlay(state.character);
+  state.character = withCharacterDefaults(loadCharacter(id));
+  state.play = withPlayDefaults(state.character, loadPlay(id));
   state.notes = loadNotes(id) || structuredClone(BLANK_NOTES);
   state.portraits = loadPortraits(id) || [];
   state.lastBackup = loadLastBackup(id);
@@ -54,7 +54,7 @@ function setRoster(roster){
 }
 
 export const listCharacters = () =>
-  state.roster.ids.map(id => ({id, character: isReadable(id) ? loadCharacter(id) : null, lastBackup: loadLastBackup(id)}));
+  state.roster.ids.map(id => ({id, character: isReadable(id) ? withCharacterDefaults(loadCharacter(id)) : null, lastBackup: loadLastBackup(id)}));
 
 export function switchCharacter(id){
   if(id !== state.roster.activeId) setRoster({...state.roster, activeId: id});

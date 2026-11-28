@@ -337,6 +337,22 @@ section("A character the app can't read");
   equal("and removes it", els.drawerbody.find("pick-name").map(name => name.textContent), ["Nawe Ironshell"]);
 }
 
+section("A character saved before newer fields existed");
+{
+  fresh();
+  const key = CHARACTER_KEY + "." + state.roster.activeId;
+  const {appearance, allies, backstory, treasure, ...older} = JSON.parse(localStorage.getItem(key));
+  localStorage.setItem(key, JSON.stringify(older));
+  const playKey = key.replace(CHARACTER_KEY, "mimic.play.v1");
+  const {concentratingOn, ...olderPlay} = JSON.parse(localStorage.getItem(playKey));
+  localStorage.setItem(playKey, JSON.stringify(olderPlay));
+  hydrate();
+  render();
+  equal("it still draws the HUD and the Story chapter, with blanks for what it never had",
+    [els.hud.find("hud-name")[0].textContent, els.main.find("details-fields")[0].find("stat-value").map(value => value.textContent), state.play.concentratingOn],
+    ["Nawe Ironshell", ["", "", "", "", "", ""], null]);
+}
+
 section("Chapter tabs in the HUD");
 {
   fresh();
