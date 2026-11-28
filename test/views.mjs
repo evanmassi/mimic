@@ -649,10 +649,10 @@ section("The Story chapter");
   const toggle = () => frame("Character backstory").find("feature-more")[0];
   equal("the backstory is rolled up to its opening, every paragraph already set in the same type",
     [story().dataset.open, story().find("story-text").length, story().find("story-text")[0].textContent.startsWith("Born on a small uncharted island"), toggle().textContent],
-    ["off", 20, true, "Unroll the tale ▾"]);
+    ["off", 20, true, "Read more ▾"]);
   toggle().fire("click");
   equal("unrolling opens it in place to read, with no box to type in", [story().dataset.open, frame("Character backstory").find("field-input").length, toggle().textContent],
-    ["on", 0, "Roll it up ▴"]);
+    ["on", 0, "Close ▴"]);
   equal("it grows smoothly from the rolled-up height to the full one", story().style.maxHeight, "0px");
   toggle().fire("click");
   equal("rolling it up closes it again", story().dataset.open, "off");

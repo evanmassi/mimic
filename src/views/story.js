@@ -86,7 +86,7 @@ function backstory(){
   paragraphs.forEach(paragraph => body.appendChild(el("p", "story-text", paragraph)));
   box.appendChild(body);
   if(paragraphs.length > 1){
-    const toggle = el("button", "feature-more", isOpen ? "Roll it up ▴" : "Unroll the tale ▾");
+    const toggle = el("button", "feature-more", isOpen ? "Close ▴" : "Read more ▾");
     toggle.type = "button";
     toggle.addEventListener("click", toggleBackstoryOpen);
     box.appendChild(toggle);
