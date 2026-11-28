@@ -208,7 +208,7 @@ section("Roll marks");
 section("Hit dice are a rack of the character's die");
 {
   fresh();
-  const dice = () => els.main.find("die");
+  const dice = () => els.main.find("dice-rack")[0].find("die");
   equal("one d10 per level, all ready", [dice().length, dice().every(die => die.dataset.die === "d10" && die.dataset.on === "on")], [10, true]);
   dice()[0].fire("click");
   equal("tapping a ready die spends the last one, which rolls away and leaves a ghost", [state.play.hitDiceSpent, dice()[9].dataset.on, dice()[9].dataset.motion], [1, "off", "out"]);
@@ -216,6 +216,19 @@ section("Hit dice are a rack of the character's die");
   equal("tapping the ghost brings it back, dropping in", [state.play.hitDiceSpent, dice()[9].dataset.on, dice()[9].dataset.motion], [0, "on", "in"]);
   render();
   equal("a later redraw doesn't replay it", dice()[9].dataset.motion, "still");
+}
+
+section("Inspiration is a gold d20");
+{
+  fresh();
+  const token = () => els.main.find("inspiration-token")[0].find("die")[0];
+  equal("without inspiration it's a ghost outline", [token().dataset.die, token().dataset.on, token().dataset.motion], ["d20", "off", "still"]);
+  token().parentNode.parentNode.fire("click");
+  equal("gaining it drops the die in", [state.play.inspiration, token().dataset.on, token().dataset.motion], [true, "on", "in"]);
+  token().parentNode.parentNode.fire("click");
+  equal("spending it rolls the die away", [state.play.inspiration, token().dataset.on, token().dataset.motion], [false, "off", "out"]);
+  render();
+  equal("a later redraw doesn't replay it", token().dataset.motion, "still");
 }
 
 section("Backup sits folded at the bottom");
@@ -407,7 +420,7 @@ section("The sheet is locked until you tap Edit");
   const athletics = () => els.main.find("prof").find(row => row.find("prof-name")[0].textContent === "Athletics");
   check("proficiency bubbles are locked", athletics().find("dot")[0].disabled);
   check("pencil things still work: coins are editable", els.main.find("coin")[0].find("field-input").length === 1);
-  check("pencil things still work: hit dice", !els.main.find("die")[0].disabled);
+  check("pencil things still work: hit dice", !els.main.find("dice-rack")[0].find("die")[0].disabled);
 }
 
 section("Pencil fields are always writable");

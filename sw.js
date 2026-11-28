@@ -8,6 +8,8 @@ const ASSETS = [
   "./art/d10-iron.webp",
   "./art/d12-ghost.webp",
   "./art/d12-iron.webp",
+  "./art/d20-ghost.webp",
+  "./art/d20-gold.webp",
   "./art/d6-ghost.webp",
   "./art/d6-iron.webp",
   "./art/d8-ghost.webp",

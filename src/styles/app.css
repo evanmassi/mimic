@@ -292,6 +292,9 @@ button.pill{cursor:pointer}
   border:var(--line) solid var(--ink);border-radius:50%;background:var(--paper);
 }
 .pill-label{font:var(--size-label)/1.2 var(--font-label);letter-spacing:var(--track-label)}
+.inspiration-token{width:36px;height:36px;flex:none;display:grid;place-items:center}
+.inspiration-token .die{width:34px;height:34px;cursor:inherit}
+.inspiration-token .die[data-on="on"]{filter:drop-shadow(0 0 4px var(--holy-glow))}
 
 .combat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .combat-box,.combat-ac{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}
@@ -317,6 +320,7 @@ button.pill{cursor:pointer}
 .die[data-die="d8"]{--die-art:url("../../art/d8-iron.webp");--die-ghost:url("../../art/d8-ghost.webp")}
 .die[data-die="d10"]{--die-art:url("../../art/d10-iron.webp");--die-ghost:url("../../art/d10-ghost.webp")}
 .die[data-die="d12"]{--die-art:url("../../art/d12-iron.webp");--die-ghost:url("../../art/d12-ghost.webp")}
+.die[data-die="d20"]{--die-art:url("../../art/d20-gold.webp");--die-ghost:url("../../art/d20-ghost.webp")}
 .die[data-on="on"]::after{
   content:"";position:absolute;inset:0;pointer-events:none;mask:var(--die-art) center/contain no-repeat;
   background:linear-gradient(115deg,transparent 38%,var(--gloss) 50%,transparent 62%) -160% 0/260% 100% no-repeat;

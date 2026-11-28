@@ -9,6 +9,26 @@ import {signed} from "../rules/format.js";
 import {el} from "./dom.js";
 import {pill, editableField} from "./controls.js";
 
+let shownInspiration = null;
+
+function inspirationPill(){
+  const isOn = state.play.inspiration;
+  const die = el("span", "die");
+  die.dataset.die = "d20";
+  die.dataset.on = isOn ? "on" : "off";
+  die.dataset.motion = shownInspiration === null || shownInspiration === isOn ? "still" : isOn ? "in" : "out";
+  die.style.setProperty("--i", "0");
+  shownInspiration = isOn;
+  const token = el("span", "inspiration-token");
+  token.appendChild(die);
+  const button = el("button", "pill");
+  button.type = "button";
+  button.setAttribute("aria-label", isOn ? "Spend inspiration" : "Gain inspiration");
+  button.addEventListener("click", toggleInspiration);
+  button.append(token, el("span", "pill-label", "Inspiration"));
+  return button;
+}
+
 function abilityBox({key, name}){
   const score = state.character.scores[key];
   const box = el("div", "ability");
@@ -28,7 +48,7 @@ export function renderAbilities(main){
   ABILITIES.forEach(ability => grid.appendChild(abilityBox(ability)));
   const pills = el("section", "pills");
   pills.append(
-    pill(state.play.inspiration ? "★" : "", "Inspiration", toggleInspiration),
+    inspirationPill(),
     pill(signed(proficiencyBonus(characterLevel(state.character))), "Proficiency bonus"));
   main.append(grid, pills);
 }
