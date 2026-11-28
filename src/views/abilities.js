@@ -20,6 +20,7 @@ function inspirationPill(){
   die.style.setProperty("--i", "0");
   shownInspiration = isOn;
   const token = el("span", "inspiration-token");
+  token.dataset.on = isOn ? "on" : "off";
   token.appendChild(die);
   const button = el("button", "pill");
   button.type = "button";

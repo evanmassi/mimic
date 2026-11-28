@@ -294,7 +294,14 @@ button.pill{cursor:pointer}
 .pill-label{font:var(--size-label)/1.2 var(--font-label);letter-spacing:var(--track-label)}
 .inspiration-token{width:36px;height:36px;flex:none;display:grid;place-items:center}
 .inspiration-token .die{width:34px;height:34px;cursor:inherit}
-.inspiration-token .die[data-on="on"]{filter:drop-shadow(0 0 4px var(--holy-glow))}
+.inspiration-token[data-on="on"]{filter:drop-shadow(0 0 4px var(--holy-glow));animation:inspiration-beckon 2.8s ease-in-out var(--idle-loops)}
+@keyframes inspiration-beckon{
+  0%,100%{filter:drop-shadow(0 0 4px var(--holy-glow))}
+  50%{filter:drop-shadow(0 0 9px var(--holy-glow)) drop-shadow(0 0 3px var(--holy-light))}
+}
+@media (prefers-reduced-motion: reduce){
+  .inspiration-token{animation:none}
+}
 
 .combat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .combat-box,.combat-ac{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink)}
