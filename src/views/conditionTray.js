@@ -1,7 +1,7 @@
 import {CONDITIONS, EXHAUSTION} from "../data/conditions.js";
 import {state, openConditionTray} from "../store/state.js";
 import {toggleCondition, setExhaustion} from "../store/play.js";
-import {activeConditions, conditionCause} from "../rules/sheet.js";
+import {activeConditions, conditionCause, immunities, immunityText} from "../rules/sheet.js";
 import {makeDots} from "../ui/dots.js";
 import {el} from "./dom.js";
 import {makeScroll} from "./scroll.js";
@@ -16,13 +16,18 @@ export function conditionTag(condition, onPress, label){
   return tag;
 }
 
-function trayRule(rule, causes){
+function trayRule(rule, causes, immune){
   const box = el("div", "tray-rule");
   const condition = CONDITIONS.find(({key}) => key === rule);
   const level = state.play.exhaustion;
   let name = "Conditions";
   let text = "Tap one to add it and see what it does.";
-  if(condition){
+  const immunity = condition && immune.find(({key}) => key === condition.key);
+  if(immunity){
+    box.dataset.condition = condition.key;
+    name = condition.name;
+    text = `${immunityText(condition, immunity)} · ${immunity.source}`;
+  }else if(condition){
     box.dataset.condition = condition.key;
     name = condition.name;
     text = (CAUSE_NOTES[causes[condition.key]] || "") + condition.effect;
@@ -37,16 +42,19 @@ function trayRule(rule, causes){
 export function makeConditionTray(isOpening){
   const active = activeConditions(state.character, state.play).map(({key}) => key);
   const causes = Object.fromEntries(active.map(key => [key, conditionCause(state.character, state.play, key)]));
+  const immune = immunities(state.character, state.play);
   const scroll = makeScroll("Tap to add or remove", isOpening);
   const chips = el("div", "tray-chips");
   CONDITIONS.forEach(condition => {
-    const isLocked = Boolean(causes[condition.key]);
+    const isImmune = immune.some(({key}) => key === condition.key);
+    const isLocked = Boolean(causes[condition.key]) || isImmune;
     const chip = conditionTag(condition, () => {
       openConditionTray(condition.key);
       if(!isLocked) toggleCondition(condition.key);
     }, condition.name);
     chip.dataset.on = active.includes(condition.key) ? "on" : "off";
     chip.dataset.locked = isLocked ? "on" : "off";
+    chip.dataset.immune = isImmune ? "on" : "off";
     chips.appendChild(chip);
   });
   const exhaustion = el("div", "tray-exhaustion");
@@ -54,6 +62,6 @@ export function makeConditionTray(isOpening){
     openConditionTray("exhaustion");
     setExhaustion(level);
   }, "weary"));
-  scroll.body.append(chips, exhaustion, trayRule(state.tray.rule, causes));
+  scroll.body.append(chips, exhaustion, trayRule(state.tray.rule, causes, immune));
   return scroll;
 }

@@ -41,12 +41,33 @@ export function formulaValue(character, formula){
 export const slotDice = (tracker, slotLevel) =>
   Math.min(tracker.maxDice, tracker.baseDice + slotLevel - 1) + tracker.die;
 
-const toggledEffects = (character, play) => featuresOf(character)
-  .filter(feature => feature.tracker && feature.tracker.kind === "toggle" && play.active.includes(feature.id))
-  .map(feature => feature.tracker.effects);
+export const isAwake = play => play.hp > 0 && !play.conditions.includes("unconscious");
 
-const activeEffects = (character, play) =>
-  [...featuresOf(character).filter(feature => feature.effects).map(feature => feature.effects), ...toggledEffects(character, play)];
+const isSwitchedOn = (feature, play) => feature.tracker && feature.tracker.kind === "toggle" && play.active.includes(feature.id);
+
+const effectSources = (character, play) => featuresOf(character).flatMap(feature => [
+  ...(feature.effects ? [{effects: feature.effects, source: feature.name}] : []),
+  ...(isSwitchedOn(feature, play) ? [{effects: feature.tracker.effects, source: feature.name}] : [])]);
+
+const activeEffects = (character, play) => effectSources(character, play).map(({effects}) => effects);
+const workingSources = (character, play) => effectSources(character, play).filter(({effects}) => !effects.whileConscious || isAwake(play));
+
+export const immunities = (character, play) => workingSources(character, play)
+  .flatMap(({effects, source}) => (effects.immune || []).map(key => ({key, source, whileConscious: Boolean(effects.whileConscious)})));
+
+const quotesOf = field => (character, play) => workingSources(character, play)
+  .flatMap(({effects, source}) => (effects[field] || []).map(text => ({text, source})));
+
+export const immunityText = (condition, immunity) =>
+  `You can't be ${condition.name.toLowerCase()}${immunity.whileConscious ? " while you are conscious" : ""}`;
+
+export const resistances = quotesOf("resist");
+export const saveNotes = quotesOf("saveNotes");
+
+export function spellcastingBlock(character, play){
+  const blocking = workingSources(character, play).find(({effects}) => effects.noSpellcasting);
+  return blocking ? {text: blocking.effects.noSpellcasting, source: blocking.source} : null;
+}
 
 export const armorClass = (character, play) =>
   activeEffects(character, play).reduce((ac, effects) => ac + (effects.acBonus || 0), character.armorClass);
@@ -55,8 +76,9 @@ const effectConditions = (character, play) => activeEffects(character, play).fla
 const zeroHpConditions = play => play.hp === 0 ? CONDITIONS.filter(condition => condition.isAtZeroHp).map(condition => condition.key) : [];
 
 export function activeConditions(character, play){
+  const immune = immunities(character, play).map(({key}) => key);
   const keys = new Set([...play.conditions, ...effectConditions(character, play), ...zeroHpConditions(play)]);
-  return CONDITIONS.filter(condition => keys.has(condition.key));
+  return CONDITIONS.filter(condition => keys.has(condition.key) && !immune.includes(condition.key));
 }
 
 export function conditionCause(character, play, key){
@@ -68,15 +90,12 @@ export function conditionCause(character, play, key){
 export const attacksPerAction = (character, play) =>
   Math.max(1, ...activeEffects(character, play).map(effects => effects.attacks || 1));
 
-export function saveSeals(character, play){
-  const isConscious = !activeConditions(character, play).some(condition => condition.key === "unconscious");
-  return activeEffects(character, play).filter(effects => effects.saveBonus).map(({saveBonus, whileConscious}) =>
-    ({label: saveBonus.label, amount: formulaValue(character, saveBonus.amount), isLit: !whileConscious || isConscious}));
-}
+export const saveSeals = (character, play) => activeEffects(character, play).filter(effects => effects.saveBonus).map(({saveBonus, whileConscious}) =>
+  ({label: saveBonus.label, amount: formulaValue(character, saveBonus.amount), isLit: !whileConscious || isAwake(play)}));
 
 const ROLL_PICKS = {
   attack: rolls => rolls.attack,
-  check: rolls => rolls.check,
+  check: (rolls, ability) => rolls.check || (rolls.checks && rolls.checks[ability]),
   foes: rolls => rolls.foes,
   save: (rolls, ability) => rolls.saves && rolls.saves[ability]
 };

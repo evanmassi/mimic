@@ -4,6 +4,7 @@ import {removeSpell, pinSpellVersion, setSpellText, toggleAlwaysPrepared} from "
 import {castSpell} from "../../store/play.js";
 import {findSpell, spellVersions} from "../../rules/spells.js";
 import {castOptions} from "../../rules/spellcasting.js";
+import {spellcastingBlock} from "../../rules/sheet.js";
 import {levelLabel} from "../../rules/format.js";
 import {SPELL_SOURCES} from "../../data/spellSources.js";
 import {makeField} from "../../ui/field.js";
@@ -40,16 +41,22 @@ function castSection(entry, spell){
     if(level !== null) playSlotSpent(level, index);
     closeDrawer();
   };
+  const block = spellcastingBlock(state.character, state.play);
   const row = el("div", "chip-row");
   castOptions(state.character, state.play, entry.level).forEach(({level, left}) => {
     const button = actionButton(`Lv ${level} · ${left} left`, {tone: "mana"}, () => cast(level));
-    button.disabled = left === 0;
+    button.disabled = left === 0 || Boolean(block);
     row.appendChild(button);
   });
-  if(spell && spell.isRitual) row.appendChild(actionButton("As a ritual · no slot", {}, () => cast(null)));
+  if(spell && spell.isRitual){
+    const ritual = actionButton("As a ritual · no slot", {}, () => cast(null));
+    ritual.disabled = Boolean(block);
+    row.appendChild(ritual);
+  }
   if(!row.children.length) return null;
   box.append(el("span", "stat-label", "Cast it · spends a slot"), row);
-  if(concentration) box.appendChild(el("p", "search-note", concentrationNote(entry.name)));
+  if(block) box.appendChild(el("p", "search-note", `${block.text} · ${block.source}`));
+  else if(concentration) box.appendChild(el("p", "search-note", concentrationNote(entry.name)));
   return box;
 }
 

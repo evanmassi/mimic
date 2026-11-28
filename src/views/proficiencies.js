@@ -1,7 +1,7 @@
 import {ABILITIES, SKILLS} from "../data/abilities.js";
 import {state} from "../store/state.js";
 import {toggleSaveProficiency, toggleSkillProficiency} from "../store/character.js";
-import {saveBonus, saveSeals, skillBonus, skillAbility, passivePerception, rollMark} from "../rules/sheet.js";
+import {saveBonus, saveSeals, saveNotes, skillBonus, skillAbility, passivePerception, rollMark} from "../rules/sheet.js";
 import {signed} from "../rules/format.js";
 import {makeDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -40,14 +40,21 @@ export function renderProficiencies(main){
   ABILITIES.forEach(({key, name}, index) => saveList.appendChild(
     profRow(character.saveProficiencies.includes(key), saveBonus(character, key), name, shared ? null : saveRolls[index], null,
       () => toggleSaveProficiency(key))));
+  const notes = saveNotes(character, play);
+  if(notes.length){
+    const list = el("div", "save-notes");
+    notes.forEach(({text, source}) => list.appendChild(el("p", "save-note", `${text} · ${source}`)));
+    saves.appendChild(list);
+  }
   saves.appendChild(saveList);
   addSeals(saves, saveSeals(character, play));
 
-  const check = rollMark(character, play, "check");
-  const skills = makeFrame(el("section"), "Skills", check ? diceMark(check) : null);
+  const checkRolls = SKILLS.map(skill => rollMark(character, play, "check", skillAbility(character, skill)));
+  const sharedCheck = sharedRoll(checkRolls);
+  const skills = makeFrame(el("section"), "Skills", sharedCheck ? diceMark(sharedCheck) : null);
   const skillList = el("ul", "prof-list");
-  SKILLS.forEach(skill => skillList.appendChild(
-    profRow(character.skillProficiencies.includes(skill.id), skillBonus(character, skill), skill.name, null,
+  SKILLS.forEach((skill, index) => skillList.appendChild(
+    profRow(character.skillProficiencies.includes(skill.id), skillBonus(character, skill), skill.name, sharedCheck ? null : checkRolls[index],
       skillAbility(character, skill), () => toggleSkillProficiency(skill.id))));
   skills.appendChild(skillList);
 

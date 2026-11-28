@@ -442,6 +442,52 @@ section("Duplicating a character");
   equal("changing the copy leaves the original alone", [state.character.name, state.play.hp], ["Nawe Ironshell", 76]);
 }
 
+section("Things that affect other things, by the book");
+{
+  const c = nawe();
+  const p = play.newPlay(c);
+  const frightened = {...p, conditions: ["frightened"]};
+  equal("Aura of Courage: \"can't be frightened while you are conscious\"", [sheet.activeConditions(c, frightened).map(one => one.key),
+    sheet.immunities(c, p), sheet.immunityText({name: "Frightened"}, sheet.immunities(c, p)[0])],
+    [[], [{key: "frightened", source: "Aura of Courage", whileConscious: true}], "You can't be frightened while you are conscious"]);
+  equal("at 0 HP the aura is down, so fear takes hold", sheet.activeConditions(c, {...frightened, hp: 0}).map(one => one.key).includes("frightened"), true);
+  equal("Aura of Warding: resistance to damage from spells", sheet.resistances(c, p), [{text: "damage from spells", source: "Aura of Warding"}]);
+  const build = (classId, raceId, level = 5) => newCharacter({name: "T", classChoice: {id: classId, name: null}, level, raceChoice: {id: raceId, name: null}});
+  const dwarf = build("srd_fighter", "srd_hill-dwarf");
+  equal("Dwarven Resilience: advantage on saves against poison and resistance to poison damage, as reminders",
+    [sheet.saveNotes(dwarf, play.newPlay(dwarf)), sheet.resistances(dwarf, play.newPlay(dwarf)), sheet.rollMark(dwarf, play.newPlay(dwarf), "save", "con")],
+    [[{text: "Advantage on saving throws against poison", source: "Dwarven Resilience"}], [{text: "poison damage", source: "Dwarven Resilience"}], null]);
+  equal("the other SRD races' notes", ["srd_high-elf", "srd_lightfoot", "srd_rock-gnome", "srd_tiefling"].map(race => {
+    const who = build("srd_fighter", race);
+    return [...sheet.saveNotes(who, play.newPlay(who)), ...sheet.resistances(who, play.newPlay(who))].map(note => note.text);
+  }), [["Advantage on saving throws against being charmed", "Magic can't put you to sleep"], ["Advantage on saving throws against being frightened"],
+    ["Advantage on Intelligence, Wisdom, and Charisma saving throws against magic"], ["fire damage"]]);
+  const rager = build("srd_barbarian", "srd_human");
+  const calm = play.newPlay(rager);
+  const raging = {...calm, active: ["srd_barbarian_rage"]};
+  equal("Rage: advantage on Strength checks and Strength saving throws, nothing else",
+    [sheet.rollMark(rager, raging, "check", "str"), sheet.rollMark(rager, raging, "check", "dex"), sheet.rollMark(rager, raging, "save", "str"), sheet.rollMark(rager, raging, "save", "con"),
+      sheet.rollMark(rager, calm, "check", "str")], ["adv", null, "adv", null, null]);
+  equal("Rage: resistance to bludgeoning, piercing, and slashing damage, and no spellcasting, only while raging",
+    [sheet.resistances(rager, raging), sheet.spellcastingBlock(rager, raging).source, sheet.resistances(rager, calm), sheet.spellcastingBlock(rager, calm)],
+    [[{text: "bludgeoning, piercing, and slashing damage", source: "Rage"}], "Rage", [], null]);
+  equal("Rage ends if you are knocked unconscious", play.settled(rager, {...raging, hp: 0}).play.active, []);
+  const holding = {...calm, conditions: ["concentrating"], concentratingOn: "Bless"};
+  equal("raging ends concentration", play.settled(rager, {...holding, active: ["srd_barbarian_rage"]}), {play: {...calm, active: ["srd_barbarian_rage"]}, lost: {spell: "Bless", cause: "Rage"}});
+  equal("so does any incapacitating condition", play.settled(c, {...p, conditions: ["concentrating", "stunned"], concentratingOn: "Moonbeam"}).lost, {spell: "Moonbeam", cause: "Stunned"});
+  equal("a condition that doesn't incapacitate leaves it alone", play.settled(c, {...p, conditions: ["concentrating", "poisoned"], concentratingOn: "Moonbeam"}).lost, null);
+  fresh();
+  roster.createCharacter(build("srd_barbarian", "srd_human", 1));
+  playStore.toggleCondition("concentrating");
+  playStore.toggleActive("srd_barbarian_rage");
+  equal("switching Rage on spends a use and drops concentration with a note",
+    [state.play.active, state.play.spent["srd_barbarian_rage"], state.play.conditions, state.notice.kind, state.notice.cause], [["srd_barbarian_rage"], [1], [], "lost", "Rage"]);
+  playStore.toggleActive("srd_barbarian_rage");
+  playStore.toggleActive("srd_barbarian_rage");
+  playStore.toggleActive("srd_barbarian_rage");
+  equal("with both rages spent it won't start again", [state.play.active, state.play.spent["srd_barbarian_rage"]], [[], [1, 0]]);
+}
+
 section("Building a new character");
 {
   const wizard = newCharacter({name: "Maren", classChoice: {id: "srd_wizard", name: null}, level: 3, raceChoice: {id: "srd_high-elf", name: null}});
@@ -572,7 +618,8 @@ section("Undo and concentration");
   fresh();
   playStore.toggleCondition("concentrating");
   playStore.takeDamage(200);
-  equal("no save to ask for at 0 HP", state.notice, null);
+  equal("dropping to 0 HP ends concentration instead of asking for a save", [state.notice.kind, state.notice.cause, state.play.conditions.includes("concentrating")],
+    ["lost", "Unconscious", false]);
 }
 
 section("Store edits");

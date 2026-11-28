@@ -3,7 +3,7 @@ import {state, closeTray} from "../store/state.js";
 import {adjustHp, takeDamage, heal, addTempHp} from "../store/play.js";
 import {setMaxHp} from "../store/character.js";
 import {damaged, healed, withTempHp} from "../rules/play.js";
-import {hpMax} from "../rules/sheet.js";
+import {hpMax, resistances} from "../rules/sheet.js";
 import {makeField} from "../ui/field.js";
 import {el} from "./dom.js";
 import {actionButton, numberBox, readAmount, amountRow} from "./controls.js";
@@ -50,8 +50,19 @@ function footRow(){
   return row;
 }
 
+function resistRow(entry){
+  const resisted = resistances(state.character, state.play);
+  if(!resisted.length) return null;
+  const row = el("div", "hp-resist");
+  const list = el("div", "hp-resist-list");
+  resisted.forEach(({text, source}) => list.appendChild(el("span", "hp-resist-item", `Resistance to ${text} · ${source}`)));
+  row.append(list, actionButton("Halve it", {}, entry.halveAmount));
+  return row;
+}
+
 export function makeHpTray(isOpening){
   const scroll = makeScroll("Hit points", isOpening);
-  scroll.body.append(stepRow(), entryRow(), footRow());
+  const entry = entryRow();
+  scroll.body.append(...[stepRow(), entry, resistRow(entry), footRow()].filter(Boolean));
   return scroll;
 }

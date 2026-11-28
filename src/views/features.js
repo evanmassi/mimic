@@ -131,8 +131,11 @@ function toggleTracker(feature){
     toggleActive(feature.id);
   };
   const row = el("div", "tracker");
+  const isSpentOut = !isOn && feature.tracker.max && (state.play.spent[feature.id] || []).length >= formulaValue(state.character, feature.tracker.max);
   if(!token){
-    row.appendChild(actionButton(label, {chosen: isOn}, flip));
+    const button = actionButton(label, {chosen: isOn}, flip);
+    button.disabled = Boolean(isSpentOut);
+    row.appendChild(button);
     if(note) row.appendChild(el("span", "toggle-note", note));
     return row;
   }
@@ -170,7 +173,10 @@ function headExtras(feature, tracker){
   const kind = feature.tracker && feature.tracker.kind;
   if(kind === "uses") return [tracker];
   if(kind === "pool") return [el("span", "tracker-note", RECHARGE_LABEL[feature.tracker.recharge])];
-  if(kind === "toggle" && feature.tracker.stamp && state.play.active.includes(feature.id)) return [el("span", "toggle-stamp", feature.tracker.stamp)];
+  if(kind === "toggle"){
+    const stamp = feature.tracker.stamp && state.play.active.includes(feature.id) ? [el("span", "toggle-stamp", feature.tracker.stamp)] : [];
+    return [...(feature.tracker.max ? [usesTracker(feature)] : []), ...stamp];
+  }
   return [];
 }
 

@@ -62,7 +62,7 @@ export function renderCombat(main){
     acBox.appendChild(note);
   }
   const initiativeBox = statBox("combat-box", signed(initiative(character)), "Initiative");
-  const check = rollMark(character, play, "check");
+  const check = rollMark(character, play, "check", "dex");
   if(check) initiativeBox.appendChild(diceMark(check));
   const row = el("section", "combat");
   const base = baseSpeed(character);

@@ -41,12 +41,19 @@ export function amountRow(outcomes){
     button.append(el("span", "outcome-word", outcome.label), result);
     return {button, result, outcome};
   });
-  input.addEventListener("input", () => {
+  const refresh = () => {
     const amount = readAmount(input);
     shown.filter(({outcome}) => !outcome.cost).forEach(({result, outcome}) => { result.textContent = amount === null ? "" : outcome.result(amount); });
-  });
+  };
+  input.addEventListener("input", refresh);
   const row = el("div", "amount-row");
   row.append(makeField(input), ...shown.map(({button}) => button));
+  row.halveAmount = () => {
+    const amount = readAmount(input);
+    if(amount === null) return;
+    input.value = String(Math.floor(amount / 2));
+    refresh();
+  };
   return row;
 }
 

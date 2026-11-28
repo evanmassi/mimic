@@ -1,5 +1,5 @@
 import {HP_DRAG_FULL_SWIPE, DEATH_SAVE_COUNT, CONCENTRATION_MIN_DC} from "../data/constants.js";
-import {hpMax} from "./sheet.js";
+import {hpMax, activeConditions, spellcastingBlock, isAwake} from "./sheet.js";
 import {featuresOf} from "./features.js";
 import {characterLevel} from "./classes.js";
 import {withItem} from "./lists.js";
@@ -27,6 +27,19 @@ export const adjusted = (play, delta, max) => delta < 0 ? damaged(play, -delta) 
 export function withCondition(play, key, isOn){
   const next = {...play, conditions: withItem(play.conditions, key, isOn)};
   return key === "concentrating" && !isOn ? {...next, concentratingOn: null} : next;
+}
+
+const endsWhenUnconscious = (character, play) => isAwake(play) ? [] : featuresOf(character)
+  .filter(feature => feature.tracker && feature.tracker.kind === "toggle" && feature.tracker.endsWhenUnconscious).map(feature => feature.id);
+
+export function settled(character, play){
+  const ending = endsWhenUnconscious(character, play).filter(id => play.active.includes(id));
+  const next = ending.length ? {...play, active: play.active.filter(id => !ending.includes(id))} : play;
+  if(!next.conditions.includes("concentrating")) return {play: next, lost: null};
+  const incapacitating = activeConditions(character, next).find(condition => condition.isIncapacitated);
+  const block = spellcastingBlock(character, next);
+  const cause = incapacitating ? incapacitating.name : block ? block.source : null;
+  return cause ? {play: withCondition(next, "concentrating", false), lost: {spell: next.concentratingOn, cause}} : {play: next, lost: null};
 }
 
 export const conditionLabel = (condition, play) =>

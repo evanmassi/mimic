@@ -8,9 +8,17 @@ import {actionButton} from "./controls.js";
 
 let shownId = null;
 
-export function makeNotice(){
-  const notice = state.notice;
-  if(!notice) return null;
+function lostNotice(notice){
+  const main = el("span", "notice-main");
+  main.append(el("span", "notice-title", "Concentration lost"), el("span", "notice-label", [notice.spell, notice.cause].filter(Boolean).join(" · ")));
+  const actions = el("span", "notice-actions");
+  actions.appendChild(actionButton("OK", {}, () => dismissNotice(notice.id)));
+  const box = el("div", "notice");
+  box.append(main, actions);
+  return box;
+}
+
+function saveNotice(notice){
   const stamp = el("span", "notice-stamp");
   stamp.append(el("span", "notice-stamp-label", "DC"), el("span", "notice-stamp-value", String(concentrationDc(notice.damage))));
   const sub = el("span", "notice-sub");
@@ -20,8 +28,15 @@ export function makeNotice(){
   const actions = el("span", "notice-actions");
   actions.append(actionButton("Held", {tone: "mana"}, () => dismissNotice(notice.id)), actionButton("Lost", {}, loseConcentration));
   const box = el("div", "notice");
+  box.append(stamp, main, actions);
+  return box;
+}
+
+export function makeNotice(){
+  const notice = state.notice;
+  if(!notice) return null;
+  const box = notice.kind === "lost" ? lostNotice(notice) : saveNotice(notice);
   box.dataset.motion = notice.id === shownId ? "still" : "in";
   shownId = notice.id;
-  box.append(stamp, main, actions);
   return box;
 }

@@ -1,6 +1,7 @@
 import {UNDO_DEPTH, HIT_GROUP_MS, DEATH_SAVE_COUNT} from "../data/constants.js";
 import {state, changes, persistPlay} from "./state.js";
-import {adjusted, damaged, healed, withTempHp, afterShortRest, afterLongRest, withCondition} from "../rules/play.js";
+import {adjusted, damaged, healed, withTempHp, afterShortRest, afterLongRest, withCondition, settled} from "../rules/play.js";
+import {featuresOf} from "../rules/features.js";
 import {withItem} from "../rules/lists.js";
 import {hpMax, slotsLeft, formulaValue, activeConditions} from "../rules/sheet.js";
 import {characterLevel, slotTotals} from "../rules/classes.js";
@@ -12,30 +13,33 @@ function concentrationNotice(before, next){
   const isConcentrating = activeConditions(state.character, before).some(({key}) => key === "concentrating");
   if(lost <= 0 || next.hp === 0 || !isConcentrating) return null;
   const now = Date.now();
-  const pending = state.notice && now - state.notice.at < HIT_GROUP_MS ? state.notice : null;
-  return {id: pending ? pending.id : ++promptId, damage: lost + (pending ? pending.damage : 0), at: now};
+  const pending = state.notice && state.notice.kind === "save" && now - state.notice.at < HIT_GROUP_MS ? state.notice : null;
+  return {kind: "save", id: pending ? pending.id : ++promptId, damage: lost + (pending ? pending.damage : 0), at: now};
+}
+
+function settle(next){
+  const {play, lost} = settled(state.character, next);
+  return {play, notice: lost ? {kind: "lost", id: ++promptId, ...lost} : null};
 }
 
 function commit(next){
   const before = state.play;
   state.history = [...state.history, before].slice(-UNDO_DEPTH);
-  state.notice = concentrationNotice(before, next);
-  state.play = next;
+  const {play, notice} = settle(next);
+  state.notice = notice || concentrationNotice(before, play);
+  state.play = play;
   persistPlay();
   changes.notify();
 }
 
 // PITFALL: a quiet edit rewrites the undo snapshots too, or undoing an earlier change would quietly revert it.
 function quietly(change){
-  state.play = change(state.play);
+  const {play, notice} = settle(change(state.play));
+  state.play = play;
   state.history = state.history.map(change);
+  if(notice) state.notice = notice;
   persistPlay();
   changes.notify();
-}
-
-function flipQuietly(field, item){
-  const isIn = !state.play[field].includes(item);
-  quietly(play => ({...play, [field]: withItem(play[field], item, isIn)}));
 }
 
 export function undo(){
@@ -68,7 +72,20 @@ export function toggleCondition(key){
   const isOn = !state.play.conditions.includes(key);
   quietly(play => withCondition(play, key, isOn));
 }
-export const toggleActive = id => flipQuietly("active", id);
+function nextFreeUse(feature){
+  const max = formulaValue(state.character, feature.tracker.max);
+  const spent = state.play.spent[feature.id] || [];
+  return Array.from({length: max}, (_, at) => max - 1 - at).find(at => !spent.includes(at));
+}
+
+export function toggleActive(id){
+  const feature = featuresOf(state.character).find(one => one.id === id);
+  const isOn = !state.play.active.includes(id);
+  const use = isOn && feature.tracker.max ? nextFreeUse(feature) : null;
+  if(use === undefined) return;
+  quietly(play => ({...play, active: withItem(play.active, id, isOn),
+    spent: use === null ? play.spent : {...play.spent, [id]: withItem(play.spent[id] || [], use, true)}}));
+}
 
 export function toggleInspiration(){
   const inspiration = !state.play.inspiration;

@@ -5,7 +5,9 @@ const els = installDom();
 installStorage();
 
 const {state, changes} = await import("../src/store/state.js");
-const {hydrate} = await import("../src/store/roster.js");
+const roster = await import("../src/store/roster.js");
+const {hydrate} = roster;
+const {newCharacter: newCharacterRule} = await import("../src/rules/newCharacter.js");
 const {setField} = await import("../src/store/character.js");
 const {withLevel, characterLevel} = await import("../src/rules/classes.js");
 const {render} = await import("../src/views/app.js");
@@ -667,6 +669,47 @@ section("The Story chapter");
   tap(frame("Character appearance"), "Remove this one");
   equal("in edit mode a picture can be removed", state.portraits, ["data:image/jpeg;base64,BBB"]);
   equal("allies and treasure are ruled lists", [frame("Allies & organizations").find("ruled").length, frame("Treasure").find("ruled").length], [1, 1]);
+}
+
+section("The sheet knows what affects what");
+{
+  fresh();
+  els.hud.find("tag")[0].fire("click");
+  const chip = key => els.hud.find("tray-chips")[0].find("tag").find(tag => tag.dataset.condition === key);
+  equal("Frightened is struck out in the tray", [chip("frightened").dataset.immune, chip("frightened").dataset.locked], ["on", "on"]);
+  chip("frightened").fire("click");
+  equal("tapping it says why, in the book's words, and doesn't add it",
+    [els.hud.find("tray-rule-text")[0].textContent, state.play.conditions.includes("frightened")], ["You can't be frightened while you are conscious · Aura of Courage", false]);
+  fresh();
+  els.hud.find("hp-bar")[0].fire("pointerdown", {clientX: 10, pointerId: 1});
+  els.hud.find("hp-bar")[0].fire("pointerup", {clientX: 10, pointerId: 1});
+  equal("the HP scroll lists what you resist", els.hud.find("hp-resist-item").map(item => item.textContent), ["Resistance to damage from spells · Aura of Warding"]);
+  const amount = els.hud.find("amount-row")[0].find("field-input")[0];
+  amount.value = "23";
+  amount.fire("input");
+  tap(els.hud.find("hp-resist")[0], "Halve it");
+  equal("Halve it halves the amount, rounding down, and the outcome follows", [amount.value, els.hud.find("outcome-result")[0].textContent], ["11", "→ 95"]);
+  equal("nothing is taken until you choose", state.play.hp, 106);
+  fresh();
+  playStoreView.toggleCondition("concentrating");
+  playStoreView.toggleCondition("stunned");
+  equal("being stunned ends concentration with a slip saying so", [els.hud.find("notice-title")[0].textContent, els.hud.find("notice-label")[0].textContent], ["Concentration lost", "Stunned"]);
+  tap(els.hud, "OK");
+  equal("OK clears it", els.hud.find("notice").length, 0);
+  fresh();
+  state.character = {...state.character, features: [...state.character.features, {id: "srd_barbarian_rage"}]};
+  render();
+  const rage = () => els.main.find("feature").find(item => item.find("feature-name")[0].textContent === "Rage");
+  equal("Rage is a switch with its uses beside it", [byText(rage(), "Rage") !== undefined, rage().find("dot").length], [true, 4]);
+  tap(rage(), "Rage");
+  equal("switching it on stamps it Raging and offers End rage", [rage().find("toggle-stamp")[0].textContent, byText(rage(), "End rage") !== undefined], ["Raging", true]);
+  els.main.find("spell-row").find(row => row.find("spell")[0].textContent === "Moonbeam").find("spell")[0].fire("click");
+  await settle();
+  equal("while raging, casting is blocked and the drawer says why", [els.drawerbody.find("chip-row")[0].children.every(button => button.disabled),
+    els.drawerbody.find("search-note")[0].textContent], [true, "You can't cast spells or concentrate on them while raging · Rage"]);
+  fresh();
+  roster.createCharacter(newCharacterRule({name: "Brakka", classChoice: {id: "srd_fighter", name: null}, level: 1, raceChoice: {id: "srd_hill-dwarf", name: null}}));
+  equal("save reminders sit on the Saving Throws box", els.main.find("save-note").map(note => note.textContent), ["Advantage on saving throws against poison · Dwarven Resilience"]);
 }
 
 section("Whimsy");
