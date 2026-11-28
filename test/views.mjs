@@ -11,7 +11,7 @@ const {withLevel, characterLevel} = await import("../src/rules/classes.js");
 const {render} = await import("../src/views/app.js");
 const {mountDrawer} = await import("../src/views/drawers/drawer.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
-const {TRAY_CLOSE_MS} = await import("../src/data/constants.js");
+const {TRAY_CLOSE_MS, ROSTER_KEY, CHARACTER_KEY} = await import("../src/data/constants.js");
 const {featuresOf} = await import("../src/rules/features.js");
 const playStoreView = await import("../src/store/play.js");
 const {openBackupDrawer} = await import("../src/views/drawers/backupDrawer.js");
@@ -297,6 +297,29 @@ section("Characters open from the name");
   tap(els.drawerbody, "Delete for good");
   equal("deleting returns to a shorter list", [els.drawertitle.textContent, rows().map(nameOf), state.roster.ids.length], ["Characters", ["Brindle Ashfoot"], 1]);
   equal("a lone character has nothing behind it to swipe to", rows()[0].find("swipe-actions")[0].children.length, 0);
+}
+
+section("A character the app can't read");
+{
+  fresh();
+  const plantOldCharacter = (id, isActive) => {
+  const saved = JSON.parse(localStorage.getItem(ROSTER_KEY));
+  localStorage.setItem(CHARACTER_KEY + "." + id, JSON.stringify({name: "Old Nawe", className: "Paladin", level: 10, race: "Tortle", scores: {str: 20}, features: []}));
+  localStorage.setItem(ROSTER_KEY, JSON.stringify({activeId: isActive ? id : saved.activeId, ids: [...saved.ids, id]}));
+};
+  plantOldCharacter("0ld", false);
+  hydrate();
+  render();
+  els.hud.find("hud-name")[0].fire("click");
+  const unreadable = () => els.drawerbody.find("swipe")[1];
+  equal("the Characters drawer still lists everyone, marking the unreadable one", [els.drawerbody.find("pick-name").map(name => name.textContent)],
+    [["Nawe Ironshell", "Can't read this character"]]);
+  unreadable().find("pick")[0].fire("click");
+  equal("tapping it doesn't try to load it", [drawerOpen(), hudText("hud-name")], [true, "Nawe Ironshell"]);
+  tap(unreadable(), "Delete");
+  equal("Delete still asks first", [els.drawertitle.textContent, els.drawerbody.find("drawer-hint")[0].textContent], ["Delete a character", "Can't read this character"]);
+  tap(els.drawerbody, "Delete for good");
+  equal("and removes it", els.drawerbody.find("pick-name").map(name => name.textContent), ["Nawe Ironshell"]);
 }
 
 section("Chapter tabs in the HUD");

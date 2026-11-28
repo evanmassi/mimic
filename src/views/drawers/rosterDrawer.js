@@ -4,11 +4,14 @@ import {shortDate} from "../../rules/format.js";
 import {classLine} from "../../rules/classes.js";
 import {makeSwipeRow} from "../../ui/swipe.js";
 import {el} from "../dom.js";
-import {actionButton, characterCard} from "../controls.js";
+import {actionButton, characterCard, pickButton} from "../controls.js";
 import {openDrawer, closeDrawer} from "./drawer.js";
 import {openNewCharacterDrawer} from "./newCharacterDrawer.js";
 
+const UNREADABLE = "Can't read this character";
+
 function rosterPick(id, character){
+  if(!character) return pickButton(UNREADABLE, "It was saved in an older or damaged format. Swipe it left to delete it.", () => {});
   const isPlaying = id === state.roster.activeId;
   const pick = el("button", "pick");
   pick.type = "button";
@@ -32,7 +35,8 @@ function confirmDelete({id, character, lastBackup}){
     deleteCharacter(id);
     openRosterDrawer();
   }));
-  body.append(characterCard(character, lastBackup ? "last saved " + shortDate(lastBackup) : "never backed up"),
+  const card = character ? characterCard(character, lastBackup ? "last saved " + shortDate(lastBackup) : "never backed up") : el("p", "drawer-hint", UNREADABLE);
+  body.append(card,
     el("p", "drawer-warn", "This removes the sheet, the session and the notes from this phone. It can't be undone, so save a backup first if you might want it."),
     actions);
 }
@@ -44,7 +48,9 @@ export function openRosterDrawer(){
   const list = el("div", "pick-list roster");
   entries.forEach(entry => {
     const actions = canDelete ? [actionButton("Delete", {tone: "blood"}, () => confirmDelete(entry))] : [];
-    list.appendChild(makeSwipeRow(rosterPick(entry.id, entry.character), actions, () => choose(entry.id)));
+    list.appendChild(makeSwipeRow(rosterPick(entry.id, entry.character), actions, () => {
+      if(entry.character) choose(entry.id);
+    }));
   });
   body.appendChild(list);
   if(canDelete) body.appendChild(el("p", "drawer-hint", "Swipe a character left for more."));

@@ -27,6 +27,7 @@ const ASSETS = [
   "./src/data/srdRaces.js",
   "./src/main.js",
   "./src/rules/backup.js",
+  "./src/rules/characterShape.js",
   "./src/rules/classes.js",
   "./src/rules/features.js",
   "./src/rules/format.js",

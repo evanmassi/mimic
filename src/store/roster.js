@@ -1,5 +1,6 @@
 import {SAMPLE_CHARACTER, SAMPLE_NOTES} from "../data/sampleCharacter.js";
 import {BLANK_NOTES} from "../data/blankCharacter.js";
+import {isCharacter} from "../rules/characterShape.js";
 import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
 import {loadRoster, saveRoster, loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes,
@@ -15,20 +16,26 @@ function writeEntry(id, {character, play, notes}){
   saveNotes(id, notes);
 }
 
-function startRoster(){
+const NO_ROSTER = {activeId: null, ids: []};
+const isReadable = id => isCharacter(loadCharacter(id));
+
+function playableRoster(roster){
+  const readable = roster.ids.filter(isReadable);
+  if(readable.includes(roster.activeId)) return roster;
+  if(readable.length) return {...roster, activeId: readable[0]};
   const id = newId();
   writeEntry(id, sampleEntry());
-  const roster = {activeId: id, ids: [id]};
-  saveRoster(roster);
-  return roster;
+  return {activeId: id, ids: [...roster.ids, id]};
 }
 
 export function hydrate(){
-  state.roster = loadRoster() || startRoster();
+  const saved = loadRoster() || NO_ROSTER;
+  state.roster = playableRoster(saved);
+  if(state.roster !== saved) saveRoster(state.roster);
   const id = state.roster.activeId;
-  state.character = loadCharacter(id) || structuredClone(SAMPLE_CHARACTER);
+  state.character = loadCharacter(id);
   state.play = loadPlay(id) || newPlay(state.character);
-  state.notes = loadNotes(id) || structuredClone(SAMPLE_NOTES);
+  state.notes = loadNotes(id) || structuredClone(BLANK_NOTES);
   state.lastBackup = loadLastBackup(id);
   state.history = [];
   state.notice = null;
@@ -44,7 +51,7 @@ function setRoster(roster){
 }
 
 export const listCharacters = () =>
-  state.roster.ids.map(id => ({id, character: loadCharacter(id), lastBackup: loadLastBackup(id)}));
+  state.roster.ids.map(id => ({id, character: isReadable(id) ? loadCharacter(id) : null, lastBackup: loadLastBackup(id)}));
 
 export function switchCharacter(id){
   if(id !== state.roster.activeId) setRoster({...state.roster, activeId: id});

@@ -323,6 +323,31 @@ section("Feature cards and edits");
   equal("an own feature is saved whole with a custom id", [coin.name, coin.text, /^custom_[0-9a-f]{16}$/.test(coin.id), coin.tracker], ["Lucky Coin", "Once a day, reroll a 1.", true, null]);
 }
 
+section("Characters the app can't read");
+{
+  const plantOldCharacter = (id, isActive) => {
+  const saved = JSON.parse(localStorage.getItem(ROSTER_KEY));
+  localStorage.setItem(CHARACTER_KEY + "." + id, JSON.stringify({name: "Old Nawe", className: "Paladin", level: 10, race: "Tortle", scores: {str: 20}, features: []}));
+  localStorage.setItem(ROSTER_KEY, JSON.stringify({activeId: isActive ? id : saved.activeId, ids: [...saved.ids, id]}));
+};
+  fresh();
+  const first = state.roster.activeId;
+  plantOldCharacter("0ld", false);
+  hydrate();
+  equal("one saved in an older format is listed as unreadable, not loaded", roster.listCharacters().map(entry => entry.character && entry.character.name), ["Nawe Ironshell", null]);
+  plantOldCharacter("0lder", true);
+  hydrate();
+  equal("if it was the one you played, the first readable one is played instead and remembered",
+    [state.roster.activeId, JSON.parse(localStorage.getItem(ROSTER_KEY)).activeId, state.character.name], [first, first, "Nawe Ironshell"]);
+  localStorage.clear();
+  localStorage.setItem(ROSTER_KEY, JSON.stringify({activeId: "0ld", ids: ["0ld"]}));
+  localStorage.setItem(CHARACTER_KEY + ".0ld", JSON.stringify({name: "Old Nawe"}));
+  hydrate();
+  equal("with nothing readable, a fresh sample joins so the sheet still opens", [state.roster.ids.length, state.character.name, state.roster.ids[0]], [2, "Nawe Ironshell", "0ld"]);
+  roster.deleteCharacter("0ld");
+  equal("an unreadable one can be deleted", state.roster.ids.length, 1);
+}
+
 section("Building a new character");
 {
   const wizard = newCharacter({name: "Maren", classChoice: {id: "srd_wizard", name: null}, level: 3, raceChoice: {id: "srd_high-elf", name: null}});
