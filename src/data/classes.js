@@ -5,8 +5,6 @@ export const SRD_PREPARED_SPELLS = {
   srd_wizard: {ability: "int", perLevel: 1, min: 1}
 };
 
-export const SRD_ALWAYS_PREPARED_TAG = {srd_cleric: "Domain", srd_druid: "Circle", srd_paladin: "Oath"};
-
 export const SRD_SPELLCASTING_ABILITY = {
   srd_bard: "cha",
   srd_cleric: "wis",

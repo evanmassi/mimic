@@ -6,6 +6,7 @@ import {armorClass, speed, activeConditions} from "../rules/sheet.js";
 import {slotTotals} from "../rules/classes.js";
 import {baseSpeed} from "../rules/races.js";
 import {signed} from "../rules/format.js";
+import {conditionLabel} from "../rules/play.js";
 import {makeDots, playDot} from "../ui/dots.js";
 import {spawnFx, buzz} from "../ui/fx.js";
 import {el} from "./dom.js";
@@ -136,7 +137,7 @@ function statusRow(tray){
   add.addEventListener("click", () => tray ? rollUp(tray) : openConditionTray(null));
   row.appendChild(add);
   const tags = activeConditions(state.character, state.play).map(condition => {
-    const tag = conditionTag(condition, () => openConditionTray(condition.key));
+    const tag = conditionTag(condition, () => openConditionTray(condition.key), conditionLabel(condition, state.play));
     row.appendChild(tag);
     return {condition, tag};
   });

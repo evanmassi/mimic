@@ -1,6 +1,6 @@
 import {UNDO_DEPTH, HIT_GROUP_MS, DEATH_SAVE_COUNT} from "../data/constants.js";
 import {state, changes, persistPlay} from "./state.js";
-import {adjusted, damaged, healed, withTempHp, afterShortRest, afterLongRest} from "../rules/play.js";
+import {adjusted, damaged, healed, withTempHp, afterShortRest, afterLongRest, withCondition} from "../rules/play.js";
 import {withItem} from "../rules/lists.js";
 import {hpMax, slotsLeft, formulaValue, activeConditions} from "../rules/sheet.js";
 import {characterLevel, slotTotals} from "../rules/classes.js";
@@ -54,9 +54,7 @@ export function dismissNotice(id){
   changes.notify();
 }
 
-export function loseConcentration(){
-  commit({...state.play, conditions: state.play.conditions.filter(key => key !== "concentrating")});
-}
+export const loseConcentration = () => commit(withCondition(state.play, "concentrating", false));
 
 const edit = fields => commit({...state.play, ...fields});
 const currentMax = () => hpMax(state.character, state.play);
@@ -66,7 +64,10 @@ export const takeDamage = amount => commit(damaged(state.play, amount));
 export const heal = amount => commit(healed(state.play, amount, currentMax()));
 export const addTempHp = amount => commit(withTempHp(state.play, amount));
 
-export const toggleCondition = key => flipQuietly("conditions", key);
+export function toggleCondition(key){
+  const isOn = !state.play.conditions.includes(key);
+  quietly(play => withCondition(play, key, isOn));
+}
 export const toggleActive = id => flipQuietly("active", id);
 
 export function toggleInspiration(){
@@ -101,11 +102,23 @@ export const toggleSlot = (level, index) => flipOrbQuietly("slotsSpent", level, 
 
 const spentSlots = level => state.play.slotsSpent[level] || [];
 
+function nextSlot(level){
+  const total = slotTotals(state.character)[level];
+  return Array.from({length: total}, (_, at) => total - 1 - at).find(at => !spentSlots(level).includes(at));
+}
+
 export function spendSlot(level){
   if(slotsLeft(state.character, state.play, level) === 0) return null;
-  const total = slotTotals(state.character)[level];
-  const index = Array.from({length: total}, (_, at) => total - 1 - at).find(at => !spentSlots(level).includes(at));
+  const index = nextSlot(level);
   edit({slotsSpent: {...state.play.slotsSpent, [level]: spentSlots(level).concat(index)}});
+  return index;
+}
+
+export function castSpell(level, concentration){
+  if(level !== null && slotsLeft(state.character, state.play, level) === 0) return null;
+  const index = level === null ? null : nextSlot(level);
+  const spent = level === null ? state.play : {...state.play, slotsSpent: {...state.play.slotsSpent, [level]: spentSlots(level).concat(index)}};
+  commit(concentration ? {...withCondition(spent, "concentrating", true), concentratingOn: concentration} : spent);
   return index;
 }
 

@@ -2,12 +2,13 @@ import {HP_DRAG_FULL_SWIPE, DEATH_SAVE_COUNT, CONCENTRATION_MIN_DC} from "../dat
 import {hpMax} from "./sheet.js";
 import {featuresOf} from "./features.js";
 import {characterLevel} from "./classes.js";
+import {withItem} from "./lists.js";
 
 const NO_DEATH_SAVES = {successes: 0, failures: 0};
 
 export function newPlay(character){
   return {hp: character.maxHp, tempHp: 0, hitDiceSpent: 0, deathSaves: NO_DEATH_SAVES, conditions: [],
-    exhaustion: 0, inspiration: false, slotsSpent: {}, spent: {}, active: []};
+    exhaustion: 0, inspiration: false, slotsSpent: {}, spent: {}, active: [], concentratingOn: null};
 }
 
 export function damaged(play, amount){
@@ -22,6 +23,14 @@ export function healed(play, amount, max){
 export const withTempHp = (play, amount) => ({...play, tempHp: Math.max(play.tempHp, amount)});
 
 export const adjusted = (play, delta, max) => delta < 0 ? damaged(play, -delta) : healed(play, delta, max);
+
+export function withCondition(play, key, isOn){
+  const next = {...play, conditions: withItem(play.conditions, key, isOn)};
+  return key === "concentrating" && !isOn ? {...next, concentratingOn: null} : next;
+}
+
+export const conditionLabel = (condition, play) =>
+  condition.key === "concentrating" && play.concentratingOn ? `${condition.name} · ${play.concentratingOn}` : condition.name;
 
 export const concentrationDc = damage => Math.max(CONCENTRATION_MIN_DC, Math.floor(damage / 2));
 

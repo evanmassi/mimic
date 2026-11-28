@@ -44,6 +44,5 @@ export const NO_CASTING_LABEL = "no spells";
 export const FEATURE_SOURCE_LABEL = {"srd-2014": "System Reference Document 5.1", mimic: "Written for Mimic"};
 export const FEATURE_SOURCE_TAG = {"srd-2014": "SRD", mimic: "Mimic"};
 export const OWN_FEATURE_LABEL = "Your own";
-export const ALWAYS_PREPARED_TAG = "Always";
 export const ROLL_LABEL = {adv: "Adv.", dis: "Disadv.", fail: "Fail", even: "Straight"};
 export const FOES_LABEL = {adv: "Foes adv.", dis: "Foes disadv.", even: "Foes roll straight", near: "Near foes adv."};

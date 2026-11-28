@@ -76,3 +76,4 @@ export const replaceSpell = (index, spell) => editSpellAt(index, () => spellEntr
 export const pinSpellVersion = (index, spell) => editSpellAt(index, entry => ({...entry, id: spell.id}));
 export const setSpellText = (index, text) => editSpellAt(index, entry => ({...entry, text}));
 export const togglePrepared = index => editSpellAt(index, entry => ({...entry, isPrepared: !entry.isPrepared}));
+export const toggleAlwaysPrepared = index => editSpellAt(index, entry => ({...entry, isAlwaysPrepared: !entry.isAlwaysPrepared}));

@@ -5,7 +5,7 @@ import {setSlotTotal, togglePrepared} from "../store/character.js";
 import {spellSaveDc, spellAttack, rollMark} from "../rules/sheet.js";
 import {spellLevels} from "../rules/spells.js";
 import {spellBudget} from "../rules/spellcasting.js";
-import {characterLevel, characterClass, slotTotals, srdClassId, spellcastingAbility, alwaysPreparedTag} from "../rules/classes.js";
+import {characterLevel, characterClass, slotTotals, srdClassId, spellcastingAbility} from "../rules/classes.js";
 import {signed, levelLabel} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -47,7 +47,11 @@ function budgetRow(budget){
   const row = el("div", "spell-budget");
   if(budget.spells) row.appendChild(countLine(budget.mode === "prepared" ? "Prepared" : "Known", budget.spells));
   if(budget.cantrips) row.appendChild(countLine("Cantrips", budget.cantrips));
-  if(budget.mode === "prepared") row.appendChild(el("span", "spell-legend", "● prepared  ○ not today"));
+  if(budget.mode === "prepared"){
+    const legend = el("span", "spell-legend", "● prepared  ○ not today  ");
+    legend.appendChild(el("span", "spell-legend-always", "● always"));
+    row.appendChild(legend);
+  }
   return row;
 }
 
@@ -78,7 +82,6 @@ function spellRow(spell, index, hasBubbles){
   name.dataset.ready = isReady ? "on" : "off";
   name.addEventListener("click", () => openSpellDrawer(index));
   row.appendChild(name);
-  if(spell.isAlwaysPrepared) row.appendChild(el("span", "spell-always", alwaysPreparedTag(state.character)));
   return row;
 }
 

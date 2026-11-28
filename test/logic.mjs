@@ -30,7 +30,7 @@ const {SPELL_SOURCES} = await import("../src/data/spellSources.js");
 const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
 const {newCharacter} = await import("../src/rules/newCharacter.js");
-const {spellBudget} = await import("../src/rules/spellcasting.js");
+const {spellBudget, castOptions} = await import("../src/rules/spellcasting.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 
 const SHELL_DEFENSE = "mimic_tortle_shell-defense";
@@ -362,12 +362,38 @@ section("Spells by class");
   equal("a bard knows a set number of spells, and every one counts", spellBudget(cast("srd_bard", 3, [spell(1, false), spell(2, true)])),
     {mode: "known", cantrips: {used: 0, limit: 2}, spells: {used: 2, limit: 6}});
   equal("a fighter, or a class of your own, has no budget", [spellBudget(cast("srd_fighter", 3, [])).mode, spellBudget(classes.withOwnClass(c, "Oathbound")).mode], [null, null]);
-  equal("the always-prepared tag follows the class", [classes.alwaysPreparedTag(c), classes.alwaysPreparedTag(classes.withSrdClass(c, "srd_cleric")),
-    classes.alwaysPreparedTag(classes.withOwnClass(c, "Oathbound"))], ["Oath", "Domain", "Always"]);
   fresh();
   characterStore.togglePrepared(0);
   equal("toggling a bubble unprepares that spell and saves it", [state.character.spellcasting.spells[0].isPrepared, spellBudget(state.character).spells.used,
     stored(CHARACTER_KEY).spellcasting.spells[0].isPrepared], [false, 7, false]);
+}
+
+section("Casting");
+{
+  fresh();
+  equal("a 1st-level spell can be cast with any slot you have", castOptions(state.character, state.play, 1).map(option => option.level), [1, 2, 3]);
+  equal("a 3rd-level one only with 3rd, and cantrips use none", [castOptions(state.character, state.play, 3).map(option => option.level), castOptions(state.character, state.play, 0)],
+    [[3], []]);
+  playStore.castSpell(2, "Moonbeam");
+  equal("casting spends a slot and starts concentrating on the spell", [state.play.slotsSpent[2], state.play.conditions, state.play.concentratingOn, state.history.length],
+    [[2], ["concentrating"], "Moonbeam", 1]);
+  equal("the chip names it", play.conditionLabel({key: "concentrating", name: "Concentrating"}, state.play), "Concentrating · Moonbeam");
+  equal("the slots left count it", castOptions(state.character, state.play, 2).find(option => option.level === 2).left, 2);
+  playStore.castSpell(3, null);
+  equal("a spell without concentration only spends", [state.play.slotsSpent[3], state.play.concentratingOn], [[1], "Moonbeam"]);
+  playStore.castSpell(1, "Protection from Evil and Good");
+  equal("a second concentration spell replaces the first", state.play.concentratingOn, "Protection from Evil and Good");
+  playStore.undo();
+  equal("undo takes a cast back whole", [state.play.slotsSpent[1], state.play.concentratingOn], [undefined, "Moonbeam"]);
+  playStore.toggleCondition("concentrating");
+  equal("dropping Concentrating forgets the spell", [state.play.conditions.includes("concentrating"), state.play.concentratingOn, play.conditionLabel({key: "concentrating", name: "Concentrating"}, {...state.play, conditions: ["concentrating"]})],
+    [false, null, "Concentrating"]);
+  playStore.castSpell(null, "Detect Magic");
+  equal("a ritual spends nothing but still concentrates", [state.play.slotsSpent[1], state.play.concentratingOn], [undefined, "Detect Magic"]);
+  playStore.loseConcentration();
+  equal("losing concentration forgets it too", state.play.concentratingOn, null);
+  characterStore.toggleAlwaysPrepared(0);
+  equal("a spell can be marked always prepared", state.character.spellcasting.spells[0].isAlwaysPrepared, true);
 }
 
 section("Building a new character");

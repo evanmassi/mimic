@@ -20,6 +20,8 @@ Open it at **https://evanmassi.github.io/mimic/**
   Things that only change on level-up (scores, proficiencies, class details) sit behind the Edit quill so a stray
   tap can't change them.
 - Spell slots are sapphires, a shade deeper at each level, that you tap to spend or get back, each one on its own.
+- Tap a spell to read it and cast it: pick the slot level (upcasting included) and the slot is spent, and a
+  concentration spell starts Concentrating with its name on the chip.
 - Spells are listed one per line under their level, like the printed spell page. Classes that prepare spells get a
   bubble per spell to prepare it for the day and a count against what the class allows; classes that know a set number
   of spells see that count instead.

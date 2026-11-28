@@ -61,7 +61,8 @@ section("The sheet renders");
   equal("every feature renders", els.main.find("feature").length, 11);
   equal("spells list one per line under each level", [els.main.find("spell-level-name").map(name => name.textContent), els.main.find("spell-row").length],
     [["1st level", "2nd level", "3rd level"], 14]);
-  equal("oath spells are tagged, not coloured", els.main.find("spell-always").map(tag => tag.textContent), ["Oath", "Oath", "Oath", "Oath", "Oath", "Oath"]);
+  equal("always-prepared spells get a gold seal for a bubble, explained in the legend", [els.main.find("spell-bubble").filter(bubble => bubble.dataset.always === "on").length,
+    els.main.find("spell-legend-always")[0].textContent], [6, "● always"]);
   equal("the version shows at the bottom", els.main.find("app-version")[0].textContent.startsWith("Mimic v"), true);
   check("a notes box and drawing pad render", els.main.find("notes-text").length === 1 && els.main.find("notes-pad").length === 1);
 }
@@ -761,11 +762,32 @@ section("Reading a spell");
   equal("the full spell shows", els.drawerbody.find("spell-title-name")[0].textContent, "Misty Step");
   equal("it's labeled with its source", els.drawerbody.find("spell-tag")[0].textContent, "2014 SRD");
   check("casting time, range, components and duration show", els.drawerbody.find("spell-meta-label").length === 4);
-  const versions = els.drawerbody.find("chip-row")[0];
+  const versions = els.drawerbody.find("chip-row")[2];
   equal("other versions are offered", versions.children.map(chip => chip.textContent), ["2014 SRD", "2024 SRD", "Level Up"]);
   versions.children[1].fire("click");
   equal("picking a version pins it", state.character.spellcasting.spells[6].id, "srd-2024_misty-step");
   equal("and shows it", els.drawerbody.find("spell-tag")[0].textContent, "2024 SRD");
+}
+
+section("Casting from the spell drawer");
+{
+  fresh();
+  const row = name => els.main.find("spell-row").find(item => item.find("spell")[0].textContent === name);
+  row("Moonbeam").find("spell")[0].fire("click");
+  await settle();
+  equal("the drawer leads with a Cast button per slot level, slots left on each", [els.drawerbody.find("stat-label")[0].textContent,
+    els.drawerbody.find("chip-row")[0].children.map(button => button.textContent)], ["Cast it · spends a slot", ["Lv 2 · 3 left", "Lv 3 · 2 left"]]);
+  check("it says casting starts concentrating", els.drawerbody.find("search-note")[0].textContent.includes("starts Concentrating · Moonbeam"));
+  equal("Always prepared shows as chosen for an oath spell, and Swap out and Remove sit at the bottom",
+    [byText(els.drawerbody, "Always prepared").dataset.chosen, els.drawerbody.children.at(-1).children.map(button => button.textContent)], ["on", ["Swap out", "Remove"]]);
+  tap(els.drawerbody, "Lv 3 · 2 left");
+  equal("casting closes the drawer, spends the slot and names the concentration in the HUD", [drawerOpen(), state.play.slotsSpent[3],
+    els.hud.find("tag").filter(tag => tag.dataset.condition).map(tag => tag.textContent)], [false, [1], ["Concentrating · Moonbeam"]]);
+  row("Compelled Duel").find("spell")[0].fire("click");
+  await settle();
+  tap(els.drawerbody, "Always prepared");
+  equal("tapping Always prepared marks it and gives it the gold seal", [byText(els.drawerbody, "Always prepared").dataset.chosen,
+    row("Compelled Duel").find("spell-bubble")[0].dataset.always], ["on", "on"]);
 }
 
 section("A spell from a closed book");

@@ -8,8 +8,8 @@ import {makeScroll} from "./scroll.js";
 
 const CAUSE_NOTES = {feature: "From an active feature. ", zeroHp: "From dropping to 0 HP. "};
 
-export function conditionTag(condition, onPress){
-  const tag = el("button", "tag", condition.name);
+export function conditionTag(condition, onPress, label){
+  const tag = el("button", "tag", label);
   tag.type = "button";
   tag.dataset.condition = condition.key;
   tag.addEventListener("click", onPress);
@@ -44,7 +44,7 @@ export function makeConditionTray(isOpening){
     const chip = conditionTag(condition, () => {
       openConditionTray(condition.key);
       if(!isLocked) toggleCondition(condition.key);
-    });
+    }, condition.name);
     chip.dataset.on = active.includes(condition.key) ? "on" : "off";
     chip.dataset.locked = isLocked ? "on" : "off";
     chips.appendChild(chip);
