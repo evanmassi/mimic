@@ -20,6 +20,7 @@ const ASSETS = [
   "./src/data/sampleCharacter.js",
   "./src/data/spellSources.js",
   "./src/data/spells.js",
+  "./src/data/srdFeatures.js",
   "./src/main.js",
   "./src/rules/backup.js",
   "./src/rules/features.js",

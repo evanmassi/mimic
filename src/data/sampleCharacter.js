@@ -42,9 +42,10 @@ export const SAMPLE_CHARACTER = {
     ]
   },
   features: [
-    {id: "shellDefense"}, {id: "divineSmite"}, {id: "layOnHands"}, {id: "divineSense"},
-    {id: "channelDivinity"}, {id: "extraAttack"}, {id: "auraOfProtection"}, {id: "auraOfCourage"},
-    {id: "auraOfWarding"}, {id: "holdBreath"}, {id: "divineHealth"}
+    {id: "mimic_tortle_shell-defense"}, {id: "srd_paladin_divine-smite"}, {id: "srd_paladin_lay-on-hands"},
+    {id: "srd_paladin_divine-sense"}, {id: "mimic_oath-of-the-ancients_channel-divinity"}, {id: "srd_paladin_extra-attack"},
+    {id: "srd_paladin_aura-of-protection"}, {id: "srd_paladin_aura-of-courage"}, {id: "mimic_oath-of-the-ancients_aura-of-warding"},
+    {id: "mimic_tortle_hold-breath"}, {id: "srd_paladin_divine-health"}
   ],
   otherProficiencies: [
     "Languages: Common, Aquan, Orc (picked up living near the Moonsea)",

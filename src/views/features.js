@@ -186,7 +186,7 @@ export function renderFeatures(main){
       item.appendChild(name);
       if(tracker) item.appendChild(tracker);
     }
-    item.appendChild(el("p", "feature-text", feature.text));
+    item.appendChild(el("p", "feature-text", feature.summary || feature.text));
     box.appendChild(item);
   });
   main.appendChild(box);

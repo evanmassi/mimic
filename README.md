@@ -47,5 +47,7 @@ erases it.
 ## Credits
 
 Fonts are Solbera's 5e fan fonts, licensed CC BY-SA 4.0. See `fonts/LICENSE`. Spell text is Open Game Content and
-Creative Commons material gathered by Open5e; sources and licenses are in `docs/spell-licenses.md`. Mimic isn't
+Creative Commons material gathered by Open5e; sources and licenses are in `docs/spell-licenses.md`. Class, subclass
+and race features come from the System Reference Document 5.1 by Wizards of the Coast, licensed CC BY 4.0; see
+`docs/feature-licenses.md`. Mimic isn't
 affiliated with Wizards of the Coast.

@@ -1,4 +1,3 @@
-import fs from "node:fs";
 import {installDom, installStorage} from "./dom.mjs";
 import {section, check, equal, report} from "./checks.mjs";
 
@@ -7,8 +6,9 @@ installStorage();
 
 const {SKILLS} = await import("../src/data/abilities.js");
 const {SAMPLE_CHARACTER} = await import("../src/data/sampleCharacter.js");
-const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY, CHARACTER_V1_KEY, PLAY_V1_KEY, NOTES_V1_KEY, BACKUP_V1_KEY} = await import("../src/data/constants.js");
-const {FEATURES} = await import("../src/data/features.js");
+const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} = await import("../src/data/constants.js");
+const {SRD_FEATURES} = await import("../src/data/srdFeatures.js");
+const {SRD_FEATURE_EXTRAS, MIMIC_FEATURES} = await import("../src/data/features.js");
 const {featuresOf} = await import("../src/rules/features.js");
 const sheet = await import("../src/rules/sheet.js");
 const play = await import("../src/rules/play.js");
@@ -26,8 +26,15 @@ const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 
+const SHELL_DEFENSE = "mimic_tortle_shell-defense";
+const DIVINE_SMITE = "srd_paladin_divine-smite";
+const LAY_ON_HANDS = "srd_paladin_lay-on-hands";
+const DIVINE_SENSE = "srd_paladin_divine-sense";
+const CHANNEL_DIVINITY = "mimic_oath-of-the-ancients_channel-divinity";
+const EXTRA_ATTACK = "srd_paladin_extra-attack";
+const AURA_OF_PROTECTION = "srd_paladin_aura-of-protection";
+const libraryFeature = id => featuresOf({features: [{id}]})[0];
 const nawe = () => structuredClone(SAMPLE_CHARACTER);
-const naweV1Save = () => JSON.parse(fs.readFileSync(new URL("./naweV1Save.json", import.meta.url), "utf8"));
 const skill = id => SKILLS.find(one => one.id === id);
 const stored = (key, id = state.roster.activeId) => JSON.parse(localStorage.getItem(key + "." + id));
 const fresh = () => {
@@ -55,9 +62,9 @@ section("Nawe's numbers match the paper sheet");
   equal("trident +1", [sheet.attackBonus(c, c.attacks[0]), sheet.damageBonus(c, c.attacks[0])], [10, 8]);
   equal("mace", [sheet.attackBonus(c, c.attacks[1]), sheet.damageBonus(c, c.attacks[1])], [9, 7]);
   const feature = id => featuresOf(c).find(one => one.id === id).tracker;
-  equal("divine sense uses = 1 + CHA", sheet.formulaValue(c, feature("divineSense").max), 4);
-  equal("lay on hands pool = 5 x level", sheet.formulaValue(c, feature("layOnHands").max), 50);
-  equal("smite dice by slot level", [1, 2, 3, 4, 5].map(level => sheet.slotDice(feature("divineSmite"), level)), ["2d8", "3d8", "4d8", "5d8", "5d8"]);
+  equal("divine sense uses = 1 + CHA", sheet.formulaValue(c, feature(DIVINE_SENSE).max), 4);
+  equal("lay on hands pool = 5 x level", sheet.formulaValue(c, feature(LAY_ON_HANDS).max), 50);
+  equal("smite dice by slot level", [1, 2, 3, 4, 5].map(level => sheet.slotDice(feature(DIVINE_SMITE), level)), ["2d8", "3d8", "4d8", "5d8", "5d8"]);
 }
 
 section("Derived values follow the scores");
@@ -65,7 +72,7 @@ section("Derived values follow the scores");
   const c = nawe();
   c.scores.cha = 18;
   equal("raising CHA raises CHA save, spell DC and divine sense", [sheet.saveBonus(c, "cha"), sheet.spellSaveDc(c),
-    sheet.formulaValue(c, featuresOf(c).find(one => one.id === "divineSense").tracker.max)], [8, 16, 5]);
+    sheet.formulaValue(c, featuresOf(c).find(one => one.id === DIVINE_SENSE).tracker.max)], [8, 16, 5]);
   c.level = 13;
   equal("leveling to 13 raises proficiency everywhere", [sheet.proficiencyBonus(c.level), sheet.skillBonus(c, skill("athletics"))], [5, 10]);
 }
@@ -75,7 +82,7 @@ section("Toggles, conditions and exhaustion");
   const c = nawe();
   const p = play.newPlay(c);
   equal("plain AC and speed", [sheet.armorClass(c, p), sheet.speed(c, p)], [19, 30]);
-  const shelled = {...p, active: ["shellDefense"]};
+  const shelled = {...p, active: [SHELL_DEFENSE]};
   equal("shell defense: AC 23, speed 0", [sheet.armorClass(c, shelled), sheet.speed(c, shelled)], [23, 0]);
   equal("shell defense makes you prone", sheet.activeConditions(c, shelled).map(one => one.key), ["prone"]);
   equal("grappled sets speed 0", sheet.speed(c, {...p, conditions: ["grappled"]}), 0);
@@ -96,9 +103,9 @@ section("Seals on the saves");
   equal("and while unconscious for any other reason", sheet.saveSeals(c, {...p, conditions: ["unconscious"]})[0].isLit, false);
   c.scores.cha = 8;
   equal("the aura is never below +1", sheet.saveSeals(c, p)[0].amount, 1);
-  c.features.push({id: "custom-ring", name: "Ring of Protection", text: "", tracker: null, effects: {saveBonus: {label: "Ring", amount: {base: 1}}}});
+  c.features.push({id: "custom_ring", name: "Ring of Protection", text: "", tracker: null, effects: {saveBonus: {label: "Ring", amount: {base: 1}}}});
   equal("a flat bonus stays lit at 0 HP", sheet.saveSeals(c, {...p, hp: 0}).map(seal => [seal.label, seal.amount, seal.isLit]), [["Aura", 1, false], ["Ring", 1, true]]);
-  c.features = c.features.filter(feature => !["auraOfProtection", "custom-ring"].includes(feature.id));
+  c.features = c.features.filter(feature => ![AURA_OF_PROTECTION, "custom_ring"].includes(feature.id));
   equal("no save bonus, no seals", sheet.saveSeals(c, p), []);
 }
 
@@ -107,7 +114,7 @@ section("Attacks per action");
   const c = nawe();
   const p = play.newPlay(c);
   equal("Extra Attack makes it two", sheet.attacksPerAction(c, p), 2);
-  equal("without it, one", sheet.attacksPerAction({...c, features: c.features.filter(feature => feature.id !== "extraAttack")}, p), 1);
+  equal("without it, one", sheet.attacksPerAction({...c, features: c.features.filter(feature => feature.id !== EXTRA_ATTACK)}, p), 1);
 }
 
 section("Conditions mark your rolls");
@@ -123,7 +130,7 @@ section("Conditions mark your rolls");
   equal("restrained: DEX saves only", saves({...p, conditions: ["restrained"]}), [null, "dis", null, null, null, null]);
   const down = {...p, hp: 0};
   equal("at 0 HP STR and DEX saves fail and attacks get no mark", [saves(down).slice(0, 3), marks(down)], [["fail", "fail", null], [null, null, "adv"]]);
-  const shelled = {...p, active: ["shellDefense"]};
+  const shelled = {...p, active: [SHELL_DEFENSE]};
   equal("shell defense: STR and CON advantage, DEX disadvantage", saves(shelled), ["adv", "dis", "adv", null, null, null]);
   equal("exhaustion 1 marks checks", marks({...p, exhaustion: 1}), [null, "dis", null]);
   equal("exhaustion 3 marks attacks and every save", [marks({...p, exhaustion: 3}), saves({...p, exhaustion: 3})], [["dis", "dis", null], ["dis", "dis", "dis", "dis", "dis", "dis"]]);
@@ -198,9 +205,9 @@ section("Rests");
 {
   const c = nawe();
   const tired = {...play.newPlay(c), hp: 20, tempHp: 4, hitDiceSpent: 8, exhaustion: 2, slotsSpent: {1: [0, 1, 3], 3: [1, 0]},
-    spent: {channelDivinity: [0], divineSense: [0, 2, 3], layOnHands: 40}, active: ["shellDefense"], deathSaves: {successes: 1, failures: 2}};
+    spent: {[CHANNEL_DIVINITY]: [0], [DIVINE_SENSE]: [0, 2, 3], [LAY_ON_HANDS]: 40}, active: [SHELL_DEFENSE], deathSaves: {successes: 1, failures: 2}};
   const short = play.afterShortRest(c, tired);
-  equal("short rest brings back channel divinity only", short.spent, {divineSense: [0, 2, 3], layOnHands: 40});
+  equal("short rest brings back channel divinity only", short.spent, {[DIVINE_SENSE]: [0, 2, 3], [LAY_ON_HANDS]: 40});
   equal("short rest leaves HP and slots", [short.hp, short.slotsSpent], [20, {1: [0, 1, 3], 3: [1, 0]}]);
   const long = play.afterLongRest(c, tired);
   equal("long rest: full HP, no temp", [long.hp, long.tempHp], [106, 0]);
@@ -227,58 +234,25 @@ section("Storage");
   check("sheet, session and notes live under the character's own keys", stored(CHARACTER_KEY) && stored(PLAY_KEY) && stored(NOTES_KEY));
 }
 
-section("Older saves");
-{
-  localStorage.clear();
-  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(nawe()), slotsSpent: {1: 2, 3: 0}}));
-  hydrate();
-  equal("a session saved before any sheet edit joins with the sample sheet", [state.character.name, state.roster.ids.length], ["Nawe Ironshell", 1]);
-  equal("slot counts from older saves load as orbs", state.play.slotsSpent, {1: [0, 1], 3: []});
-  localStorage.clear();
-  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(nawe()), spent: {divineSense: 2, channelDivinity: 0, layOnHands: 15}}));
-  hydrate();
-  equal("use counts from older saves load as the rightmost orbs, pools stay amounts", state.play.spent,
-    {divineSense: [3, 2], channelDivinity: [], layOnHands: 15});
-}
-
 section("Feature library");
 {
+  const fullShape = ["id", "name", "text", "source", "summary", "tracker", "effects"];
+  const everyId = [...Object.keys(SRD_FEATURES), ...Object.keys(MIMIC_FEATURES)];
+  const library = featuresOf({features: everyId.map(id => ({id}))});
+  equal("every SRD and Mimic feature resolves with the whole shape", [library.length, library.filter(feature => fullShape.some(field => !(field in feature))).map(feature => feature.id)],
+    [everyId.length, []]);
+  equal("extras only name real SRD features", Object.keys(SRD_FEATURE_EXTRAS).filter(id => !(id in SRD_FEATURES)), []);
+  equal("Mimic's own ids say so and never shadow the SRD", Object.keys(MIMIC_FEATURES).filter(id => !id.startsWith("mimic_") || id in SRD_FEATURES), []);
+  equal("the SRD keeps its full rules text, and the card's summary sits beside it", [libraryFeature(LAY_ON_HANDS).text.startsWith("Your blessed touch"),
+    libraryFeature(LAY_ON_HANDS).summary, libraryFeature(LAY_ON_HANDS).source], [true, SRD_FEATURE_EXTRAS[LAY_ON_HANDS].summary, "srd-2014"]);
+  equal("an SRD feature without extras has no summary, tracker or effects", [libraryFeature("srd_paladin_cleansing-touch").summary,
+    libraryFeature("srd_paladin_cleansing-touch").tracker, libraryFeature("srd_dwarf_darkvision").effects], [null, null, null]);
   const c = nawe();
-  check("every sample feature is a pointer into the library", c.features.every(entry => Object.keys(entry).join() === "id" && entry.id in FEATURES));
-  equal("a pointer reads as the whole library feature", featuresOf(c).find(one => one.id === "layOnHands"), {id: "layOnHands", ...FEATURES.layOnHands});
-  c.features = [{id: "divineSense", text: "My own words."}, {id: "custom-oath", name: "Oath", text: "", tracker: null, effects: null}, {id: "gone"}];
+  equal("Nawe is eleven pointers, all in the library", [c.features.length, c.features.every(entry => Object.keys(entry).join() === "id" && everyId.includes(entry.id))], [11, true]);
+  c.features = [{id: DIVINE_SENSE, summary: "My own words."}, {id: "custom_oath", name: "Oath", text: "", summary: null, tracker: null, effects: null, source: null}, {id: "gone"}];
   const [sense, oath, ...rest] = featuresOf(c);
-  equal("an edit replaces only its own field", [sense.text, sense.tracker], ["My own words.", FEATURES.divineSense.tracker]);
+  equal("an edit replaces only its own field", [sense.summary, sense.tracker], ["My own words.", SRD_FEATURE_EXTRAS[DIVINE_SENSE].tracker]);
   equal("a homemade feature is kept whole, a pointer to nothing is skipped", [oath.name, rest], ["Oath", []]);
-}
-
-section("Saves from before the library");
-{
-  localStorage.clear();
-  const ring = {id: "ring", name: "Ring of Protection", text: "", tracker: null, effects: {saveBonus: {label: "Ring", amount: {base: 1}}}};
-  const old = naweV1Save();
-  const lastBackup = "2026-11-25T12:00:00.000Z";
-  localStorage.setItem(CHARACTER_V1_KEY, JSON.stringify({...old, level: 11, features: old.features.concat(ring)}));
-  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(old), spent: {divineSense: [2], layOnHands: 15}, active: ["shellDefense"]}));
-  localStorage.setItem(NOTES_V1_KEY, JSON.stringify({text: "Owes the ferryman.", drawing: null}));
-  localStorage.setItem(BACKUP_V1_KEY, JSON.stringify(lastBackup));
-  hydrate();
-  const upgraded = featuresOf(state.character);
-  equal("an old save becomes the roster's first character", state.roster.ids.length, 1);
-  equal("its copies become pointers, an unknown feature stays whole", state.character.features.map(entry => Object.keys(entry).length),
-    [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5]);
-  equal("its stale copies now read the library", [upgraded.find(one => one.id === "shellDefense").tracker.effects.rolls, upgraded.find(one => one.id === "layOnHands").tracker.fixed,
-    sheet.attacksPerAction(state.character, state.play), sheet.saveSeals(state.character, state.play).map(seal => seal.label)],
-    [FEATURES.shellDefense.tracker.effects.rolls, FEATURES.layOnHands.tracker.fixed, 2, ["Aura", "Ring"]]);
-  equal("the sheet, session, notes and last backup carry over", [state.character.level, state.play.spent, state.play.active, sheet.armorClass(state.character, state.play), state.notes.text, state.lastBackup],
-    [11, {divineSense: [2], layOnHands: 15}, ["shellDefense"], 23, "Owes the ferryman.", lastBackup]);
-  characterStore.setField("level", 12);
-  hydrate();
-  equal("edits save under the character's keys and the old save is kept", [stored(CHARACTER_KEY).level, JSON.parse(localStorage.getItem(CHARACTER_V1_KEY)).level, state.roster.ids.length], [12, 11, 1]);
-  const oldBackup = backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: naweV1Save()}));
-  check("an old backup upgrades the same way", oldBackup.character.features.every(entry => Object.keys(entry).join() === "id"));
-  const newBackup = backupRules.readBackup(JSON.stringify({app: "mimic", format: 2, character: {...naweV1Save(), features: [{id: "layOnHands", text: "Mine."}]}}));
-  equal("a new backup keeps its edits", newBackup.character.features, [{id: "layOnHands", text: "Mine."}]);
 }
 
 section("The roster");
@@ -316,21 +290,21 @@ section("Undo and concentration");
   playStore.undo();
   equal("undo steps back one action", state.play.hp, 96);
   playStore.toggleCondition("poisoned");
-  playStore.toggleActive("shellDefense");
+  playStore.toggleActive(SHELL_DEFENSE);
   playStore.toggleInspiration();
   equal("one-tap toggles leave no undo of their own", state.history.length, 1);
   playStore.undo();
   equal("undoing earlier damage keeps them as set", [state.play.hp, state.play.conditions, state.play.active, state.play.inspiration],
-    [106, ["poisoned"], ["shellDefense"], true]);
+    [106, ["poisoned"], [SHELL_DEFENSE], true]);
   fresh();
   playStore.longRest();
   playStore.toggleSlot(1, 0);
-  playStore.toggleUse("divineSense", 2);
+  playStore.toggleUse(DIVINE_SENSE, 2);
   playStore.setHitDiceSpent(3);
   playStore.setDeathSaves("failures", 1);
   equal("orbs, hit dice and death saves leave no undo either", state.history.length, 1);
   playStore.undo();
-  equal("and an undo keeps them", [state.play.slotsSpent[1], state.play.spent.divineSense, state.play.hitDiceSpent, state.play.deathSaves.failures],
+  equal("and an undo keeps them", [state.play.slotsSpent[1], state.play.spent[DIVINE_SENSE], state.play.hitDiceSpent, state.play.deathSaves.failures],
     [[0], [2], 3, 1]);
   fresh();
   playStore.setHitDiceSpent(4);
@@ -371,15 +345,15 @@ section("Store edits");
   equal("lowering level trims spent hit dice", state.play.hitDiceSpent, 6);
   fresh();
   playStore.takeDamage(40);
-  const pool = featuresOf(state.character).find(one => one.id === "layOnHands");
+  const pool = featuresOf(state.character).find(one => one.id === LAY_ON_HANDS);
   playStore.spendPool(pool, 5, true);
-  equal("lay on hands on yourself spends and heals", [state.play.spent.layOnHands, state.play.hp], [5, 71]);
+  equal("lay on hands on yourself spends and heals", [state.play.spent[LAY_ON_HANDS], state.play.hp], [5, 71]);
   playStore.spendPool(pool, 100, false);
-  equal("a pool never spends past empty", state.play.spent.layOnHands, 50);
+  equal("a pool never spends past empty", state.play.spent[LAY_ON_HANDS], 50);
   playStore.restorePool(pool, 5);
-  equal("points go back into the pool", state.play.spent.layOnHands, 45);
+  equal("points go back into the pool", state.play.spent[LAY_ON_HANDS], 45);
   playStore.restorePool(pool, 100);
-  equal("a pool never fills past full", state.play.spent.layOnHands, 0);
+  equal("a pool never fills past full", state.play.spent[LAY_ON_HANDS], 0);
   equal("a vial drag is clamped to what's spent and what's left", [play.poolDrag(-300, 300, 50, 35), play.poolDrag(300, 300, 50, 35), play.poolDrag(-30, 300, 50, 35)], [-30, 15, -3]);
   fresh();
   [1, 2, 3, 4, 5].forEach(() => playStore.spendSlot(1));

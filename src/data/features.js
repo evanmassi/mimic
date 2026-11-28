@@ -1,33 +1,38 @@
-export const FEATURES = {
-  shellDefense: {name: "Shell Defense",
+export const MIMIC_SOURCE = "mimic";
+
+export const SRD_FEATURE_EXTRAS = {
+  "srd_paladin_divine-smite": {
+    summary: "On a melee hit, spend a spell slot for radiant damage. +1d8 against undead or fiends.",
+    tracker: {kind: "slotSpend", die: "d8", baseDice: 2, maxDice: 5}},
+  "srd_paladin_lay-on-hands": {
+    summary: "Restore hit points from the pool by touch. 5 points cures one disease or poison.",
+    tracker: {kind: "pool", max: {perLevel: 5}, recharge: "long", isHealing: true, fixed: [{label: "Cure", cost: 5}]}},
+  "srd_paladin_divine-sense": {
+    summary: "Until the end of your next turn, know the location of any celestial, fiend or undead within 60 ft not behind total cover.",
+    tracker: {kind: "uses", max: {base: 1, ability: "cha"}, recharge: "long"}},
+  "srd_paladin_extra-attack": {
+    summary: "Attack twice when you take the Attack action.",
+    effects: {attacks: 2}},
+  "srd_paladin_aura-of-protection": {
+    summary: "You and friendly creatures within 10 ft add your CHA modifier to saving throws while you're conscious.",
+    effects: {saveBonus: {label: "Aura", amount: {ability: "cha"}, min: 1}, whileConscious: true}},
+  "srd_paladin_aura-of-courage": {summary: "You and friendly creatures within 10 ft can't be frightened."},
+  "srd_paladin_divine-health": {summary: "Immune to disease."}
+};
+
+export const MIMIC_FEATURES = {
+  "mimic_tortle_shell-defense": {name: "Shell Defense",
     text: "Action: withdraw into your shell. +4 AC and advantage on STR and CON saves. You are prone, speed 0, disadvantage on DEX saves, no reactions. Bonus action to emerge.",
     tracker: {kind: "toggle", token: "shell", stamp: "Withdrawn", onLabel: "Emerge", offLabel: "Withdraw",
       onNote: "Bonus action · back on your feet", offNote: "Action · +4 AC, but prone and speed 0",
       effects: {acBonus: 4, speedOverride: 0, conditions: ["prone"],
       rolls: {saves: {str: "adv", con: "adv", dex: "dis"}}}},
     effects: null},
-  divineSmite: {name: "Divine Smite",
-    text: "On a melee hit, spend a spell slot for radiant damage. +1d8 against undead or fiends.",
-    tracker: {kind: "slotSpend", die: "d8", baseDice: 2, maxDice: 5},
-    effects: null},
-  layOnHands: {name: "Lay on Hands",
-    text: "Restore hit points from the pool by touch. 5 points cures one disease or poison.",
-    tracker: {kind: "pool", max: {perLevel: 5}, recharge: "long", isHealing: true, fixed: [{label: "Cure", cost: 5}]},
-    effects: null},
-  divineSense: {name: "Divine Sense",
-    text: "Until the end of your next turn, know the location of any celestial, fiend or undead within 60 ft not behind total cover.",
-    tracker: {kind: "uses", max: {base: 1, ability: "cha"}, recharge: "long"},
-    effects: null},
-  channelDivinity: {name: "Channel Divinity",
+  "mimic_tortle_hold-breath": {name: "Hold Breath", text: "Hold your breath for up to 1 hour.", tracker: null, effects: null},
+  "mimic_oath-of-the-ancients_channel-divinity": {name: "Channel Divinity",
     text: "Nature's Wrath or Turn the Faithless.",
     tracker: {kind: "uses", max: {base: 1}, recharge: "short"},
     effects: null},
-  extraAttack: {name: "Extra Attack", text: "Attack twice when you take the Attack action.", tracker: null,
-    effects: {attacks: 2}},
-  auraOfProtection: {name: "Aura of Protection", text: "You and friendly creatures within 10 ft add your CHA modifier to saving throws while you're conscious.", tracker: null,
-    effects: {saveBonus: {label: "Aura", amount: {ability: "cha"}, min: 1}, whileConscious: true}},
-  auraOfCourage: {name: "Aura of Courage", text: "You and friendly creatures within 10 ft can't be frightened.", tracker: null, effects: null},
-  auraOfWarding: {name: "Aura of Warding", text: "You and friendly creatures within 10 ft have resistance to damage from spells.", tracker: null, effects: null},
-  holdBreath: {name: "Hold Breath", text: "Hold your breath for up to 1 hour.", tracker: null, effects: null},
-  divineHealth: {name: "Divine Health", text: "Immune to disease.", tracker: null, effects: null}
+  "mimic_oath-of-the-ancients_aura-of-warding": {name: "Aura of Warding",
+    text: "You and friendly creatures within 10 ft have resistance to damage from spells.", tracker: null, effects: null}
 };

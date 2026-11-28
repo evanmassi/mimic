@@ -11,13 +11,19 @@ const {render} = await import("../src/views/app.js");
 const {mountDrawer} = await import("../src/views/drawers/drawer.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 const {TRAY_CLOSE_MS} = await import("../src/data/constants.js");
-const {FEATURES} = await import("../src/data/features.js");
+const {featuresOf} = await import("../src/rules/features.js");
 const playStoreView = await import("../src/store/play.js");
 const {openBackupDrawer} = await import("../src/views/drawers/backupDrawer.js");
 
 mountDrawer(els.drawer, els.drawertitle, els.drawerbody, els.drawerclose, els.drawerback);
 changes.subscribe(render);
 
+const SHELL_DEFENSE = "mimic_tortle_shell-defense";
+const DIVINE_SMITE = "srd_paladin_divine-smite";
+const LAY_ON_HANDS = "srd_paladin_lay-on-hands";
+const DIVINE_SENSE = "srd_paladin_divine-sense";
+const EXTRA_ATTACK = "srd_paladin_extra-attack";
+const libraryFeature = id => featuresOf({features: [{id}]})[0];
 const nodes = root => root.children.flatMap(child => [child, ...nodes(child)]);
 const byText = (root, text) => nodes(root).find(node => node.tag === "button" && (node.textContent === text || node.attrs["aria-label"] === text));
 const tap = (root, text) => byText(root, text).fire("click");
@@ -186,11 +192,11 @@ section("Roll marks");
   equal("and initiative, the attack column and the spell attack", [marksIn(initiative()), marksIn(els.main.find("attack-top")[0]), marksIn(spellAttack())], [["dis"], ["dis"], ["dis"]]);
   equal("the saves stay clear", marksIn(frame("Saving throws")), []);
   playStoreView.toggleCondition("poisoned");
-  playStoreView.toggleActive("shellDefense");
+  playStoreView.toggleActive(SHELL_DEFENSE);
   const saveRows = () => frame("Saving throws").find("prof").map(row => [row.find("prof-name")[0].textContent, marksIn(row)[0] || null]);
   equal("shell defense marks only the saves it changes", saveRows().filter(([, roll]) => roll), [["Strength", "adv"], ["Dexterity", "dis"], ["Constitution", "adv"]]);
   equal("prone warns about foes up close", els.main.find("foes-note")[0].textContent, "Near foes adv.");
-  playStoreView.toggleActive("shellDefense");
+  playStoreView.toggleActive(SHELL_DEFENSE);
   playStoreView.setExhaustion(3);
   equal("exhaustion 3 marks the saves once", [marksIn(frame("Saving throws").find("frame-label")[0]), frame("Saving throws").find("prof").flatMap(marksIn)], [["dis"], []]);
 }
@@ -281,7 +287,7 @@ section("Chapter tabs in the HUD");
   equal("tapping one scrolls there and underlines it", [window.scrolls.length, tabs().find(tab => tab.dataset.on === "on").textContent], [1, "Spells"]);
   render();
   equal("the underline survives a redraw", tabs().find(tab => tab.dataset.on === "on").textContent, "Spells");
-  state.character = {...state.character, spellcasting: null, features: state.character.features.filter(feature => feature.id !== "divineSmite")};
+  state.character = {...state.character, spellcasting: null, features: state.character.features.filter(feature => feature.id !== DIVINE_SMITE)};
   render();
   check("no spellcasting, no Spells tab", !tabs().some(tab => tab.textContent === "Spells"));
 }
@@ -302,8 +308,8 @@ section("Shell Defense");
   tap(els.main, "Emerge");
   equal("emerging restores AC, opens the shell and clears the stamp", [els.hud.find("hud-ac")[0].find("badge-value")[0].textContent, shell().find("toggle-token")[0].dataset.motion,
     shell().find("toggle-stamp").length, els.hud.find("badge-tag").length], ["19", "open", 0, 0]);
-  const plain = state.character.features.map(feature => feature.id === "shellDefense"
-    ? {id: "shellDefense", tracker: {kind: "toggle", onLabel: "Emerge", offLabel: "Withdraw", effects: FEATURES.shellDefense.tracker.effects}} : feature);
+  const plain = state.character.features.map(feature => feature.id === SHELL_DEFENSE
+    ? {id: SHELL_DEFENSE, tracker: {kind: "toggle", onLabel: "Emerge", offLabel: "Withdraw", effects: libraryFeature(SHELL_DEFENSE).tracker.effects}} : feature);
   state.character = {...state.character, features: plain};
   render();
   tap(els.main, "Withdraw");
@@ -383,7 +389,7 @@ section("Attack rows");
   equal("name, to-hit with its ability, damage with its type", [trident.find("attack-name")[0].textContent, trident.find("attack-bonus")[0].textContent,
     trident.find("attack-ability")[0].textContent, trident.find("attack-dice")[0].textContent, trident.find("damage-type")[0].dataset.type], ["Trident +1", "+10", "STR", "1d6+8", "P"]);
   equal("Extra Attack shows on top", els.main.find("attack-count")[0].textContent, "2 attacks per Attack action");
-  state.character = {...state.character, attacks: [{...state.character.attacks[0], damageType: "fire"}], features: state.character.features.filter(feature => feature.id !== "extraAttack")};
+  state.character = {...state.character, attacks: [{...state.character.attacks[0], damageType: "fire"}], features: state.character.features.filter(feature => feature.id !== EXTRA_ATTACK)};
   render();
   equal("other damage types show as a word", [els.main.find("damage-type")[0].dataset.type, els.main.find("damage-type")[0].textContent], ["word", "fire"]);
   equal("one attack per action needs no line", els.main.find("attack-top").length, 0);
@@ -520,26 +526,26 @@ section("Slots, smite and resources");
   amount.fire("input");
   equal("typing previews each outcome", [outcome("Heal me"), outcome("Heal ally")].map(button => button.find("outcome-result")[0].textContent), ["you → 90", "pool → 40"]);
   outcome("Heal me").fire("click");
-  equal("heal me spends and heals, and rolls the scroll up", [state.play.spent.layOnHands, state.play.hp, els.main.find("pool")[0].find("tray").length, vial().find("vial-text")[0].textContent],
+  equal("heal me spends and heals, and rolls the scroll up", [state.play.spent[LAY_ON_HANDS], state.play.hp, els.main.find("pool")[0].find("tray").length, vial().find("vial-text")[0].textContent],
     [10, 90, 0, "40 / 50"]);
   tapVial();
   outcome("Cure · 5").fire("click");
-  equal("cure always costs 5", state.play.spent.layOnHands, 15);
+  equal("cure always costs 5", state.play.spent[LAY_ON_HANDS], 15);
   playStoreView.undo();
-  equal("and undo takes it back", state.play.spent.layOnHands, 10);
+  equal("and undo takes it back", state.play.spent[LAY_ON_HANDS], 10);
   state.tray = null;
   render();
   vial().clientWidth = 300;
   vial().fire("pointerdown", {clientX: 200});
   vial().fire("pointermove", {clientX: 100});
-  equal("dragging the vial previews a spend", [vial().find("vial-count")[0].textContent, vial().find("vial-delta")[0].textContent, state.play.spent.layOnHands], ["30 / 50", "−10", 10]);
+  equal("dragging the vial previews a spend", [vial().find("vial-count")[0].textContent, vial().find("vial-delta")[0].textContent, state.play.spent[LAY_ON_HANDS]], ["30 / 50", "−10", 10]);
   vial().fire("pointerup");
-  equal("letting go spends it", state.play.spent.layOnHands, 20);
+  equal("letting go spends it", state.play.spent[LAY_ON_HANDS], 20);
   vial().clientWidth = 300;
   vial().fire("pointerdown", {clientX: 0});
   vial().fire("pointermove", {clientX: 2000});
   vial().fire("pointerup");
-  equal("dragging right puts points back, never past full", state.play.spent.layOnHands, 0);
+  equal("dragging right puts points back, never past full", state.play.spent[LAY_ON_HANDS], 0);
 }
 
 section("Feature uses are independent orbs");
@@ -549,7 +555,7 @@ section("Feature uses are independent orbs");
   senseOrbs()[1].fire("click");
   equal("tapping the second orb spends that orb", senseOrbs().map(dot => dot.dataset.on), ["on", "off", "on", "on"]);
   senseOrbs()[1].fire("click");
-  equal("tapping it again brings it back", state.play.spent.divineSense, []);
+  equal("tapping it again brings it back", state.play.spent[DIVINE_SENSE], []);
 }
 
 section("Resting");
