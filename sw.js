@@ -37,6 +37,7 @@ const ASSETS = [
   "./src/rules/play.js",
   "./src/rules/races.js",
   "./src/rules/sheet.js",
+  "./src/rules/spellcasting.js",
   "./src/rules/spells.js",
   "./src/store/backup.js",
   "./src/store/character.js",

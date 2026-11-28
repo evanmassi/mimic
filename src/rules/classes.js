@@ -1,6 +1,7 @@
 import {MAX_CHARACTER_LEVEL} from "../data/constants.js";
 import {SRD_CLASSES, SRD_SUBCLASSES} from "../data/srdClasses.js";
-import {SRD_SPELLCASTING_ABILITY} from "../data/classes.js";
+import {SRD_SPELLCASTING_ABILITY, SRD_PREPARED_SPELLS, SRD_ALWAYS_PREPARED_TAG} from "../data/classes.js";
+import {ALWAYS_PREPARED_TAG} from "../data/constants.js";
 import {raceName} from "./races.js";
 
 const firstClass = character => character.classes[0];
@@ -30,6 +31,17 @@ export function spellcastingAbility(character){
   const entry = firstClass(character);
   return entry.classId ? SRD_SPELLCASTING_ABILITY[entry.classId] || null : entry.spellcastingAbility;
 }
+
+export function srdSpellRules(character){
+  const entry = firstClass(character);
+  const srd = srdClassOf(entry);
+  if(!srd) return null;
+  const row = tableRow(entry.level);
+  return {prepared: SRD_PREPARED_SPELLS[entry.classId] || null,
+    cantripsKnown: srd.cantripsKnown ? srd.cantripsKnown[row] : null, spellsKnown: srd.spellsKnown ? srd.spellsKnown[row] : null};
+}
+
+export const alwaysPreparedTag = character => SRD_ALWAYS_PREPARED_TAG[firstClass(character).classId] || ALWAYS_PREPARED_TAG;
 
 const gainedBy = (features, level) => features.filter(feature => feature.level <= level).map(feature => feature.id);
 

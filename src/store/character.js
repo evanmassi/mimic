@@ -75,3 +75,4 @@ export const removeSpell = index => editSpells(spells => spells.filter((entry, a
 export const replaceSpell = (index, spell) => editSpellAt(index, () => spellEntry(spell));
 export const pinSpellVersion = (index, spell) => editSpellAt(index, entry => ({...entry, id: spell.id}));
 export const setSpellText = (index, text) => editSpellAt(index, entry => ({...entry, text}));
+export const togglePrepared = index => editSpellAt(index, entry => ({...entry, isPrepared: !entry.isPrepared}));

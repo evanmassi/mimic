@@ -18,7 +18,7 @@ export const spellVersions = (library, name) => library.filter(spell => flat(spe
 export const findSpell = (library, entry) =>
   (entry.id && library.find(spell => spell.id === entry.id)) || spellVersions(library, entry.name)[0] || null;
 
-export const spellEntry = ({id, name, level}) => ({id, name, level, isAlwaysPrepared: false, text: ""});
+export const spellEntry = ({id, name, level}) => ({id, name, level, isAlwaysPrepared: false, isPrepared: true, text: ""});
 
 export function spellLevels(slots, spells){
   const levels = Object.keys(slots).map(Number).concat(spells.map(spell => spell.level));

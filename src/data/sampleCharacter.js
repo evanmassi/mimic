@@ -20,20 +20,20 @@ export const SAMPLE_CHARACTER = {
   ],
   spellcasting: {
     spells: [
-      {id: null, name: "Compelled Duel", level: 1, isAlwaysPrepared: false, text: ""},
-      {id: "srd-2024_ensnaring-strike", name: "Ensnaring Strike", level: 1, isAlwaysPrepared: true, text: ""},
-      {id: "srd_protection-from-evil-and-good", name: "Protection from Evil and Good", level: 1, isAlwaysPrepared: false, text: ""},
-      {id: "srd_speak-with-animals", name: "Speak with Animals", level: 1, isAlwaysPrepared: true, text: ""},
-      {id: null, name: "Thunderous Smite", level: 1, isAlwaysPrepared: false, text: ""},
-      {id: null, name: "Wrathful Smite", level: 1, isAlwaysPrepared: false, text: ""},
-      {id: "srd_misty-step", name: "Misty Step", level: 2, isAlwaysPrepared: true, text: ""},
-      {id: "srd_moonbeam", name: "Moonbeam", level: 2, isAlwaysPrepared: true, text: ""},
-      {id: "srd-2024_searing-smite", name: "Searing Smite", level: 2, isAlwaysPrepared: false, text: ""},
-      {id: null, name: "Blinding Smite", level: 3, isAlwaysPrepared: false, text: ""},
-      {id: "srd_plant-growth", name: "Plant Growth", level: 3, isAlwaysPrepared: true, text: ""},
-      {id: null, name: "Crusader's Mantle", level: 3, isAlwaysPrepared: false, text: ""},
-      {id: "srd_protection-from-energy", name: "Protection from Energy", level: 3, isAlwaysPrepared: true, text: ""},
-      {id: "srd_revivify", name: "Revivify", level: 3, isAlwaysPrepared: false, text: ""}
+      {id: null, name: "Compelled Duel", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: "srd-2024_ensnaring-strike", name: "Ensnaring Strike", level: 1, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: "srd_protection-from-evil-and-good", name: "Protection from Evil and Good", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: "srd_speak-with-animals", name: "Speak with Animals", level: 1, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: null, name: "Thunderous Smite", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: null, name: "Wrathful Smite", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: "srd_misty-step", name: "Misty Step", level: 2, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: "srd_moonbeam", name: "Moonbeam", level: 2, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: "srd-2024_searing-smite", name: "Searing Smite", level: 2, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: null, name: "Blinding Smite", level: 3, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: "srd_plant-growth", name: "Plant Growth", level: 3, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: null, name: "Crusader's Mantle", level: 3, isAlwaysPrepared: false, isPrepared: true, text: ""},
+      {id: "srd_protection-from-energy", name: "Protection from Energy", level: 3, isAlwaysPrepared: true, isPrepared: false, text: ""},
+      {id: "srd_revivify", name: "Revivify", level: 3, isAlwaysPrepared: false, isPrepared: true, text: ""}
     ]
   },
   features: [

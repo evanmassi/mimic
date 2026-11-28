@@ -30,6 +30,7 @@ const {SPELL_SOURCES} = await import("../src/data/spellSources.js");
 const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
 const {newCharacter} = await import("../src/rules/newCharacter.js");
+const {spellBudget} = await import("../src/rules/spellcasting.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 
 const SHELL_DEFENSE = "mimic_tortle_shell-defense";
@@ -348,6 +349,27 @@ section("Characters the app can't read");
   equal("an unreadable one can be deleted", state.roster.ids.length, 1);
 }
 
+section("Spells by class");
+{
+  const c = nawe();
+  equal("Nawe prepares CHA plus half his level, Oath spells not counted", spellBudget(c), {mode: "prepared", cantrips: null, spells: {used: 8, limit: 8}});
+  equal("a paladin's count grows with level and charisma", spellBudget(classes.withLevel({...c, scores: {...c.scores, cha: 18}}, 14)).spells.limit, 11);
+  const cast = (classId, level, spells) => ({...newCharacter({name: "T", classChoice: {id: classId, name: null}, level, raceChoice: {id: "srd_human", name: null}}),
+    spellcasting: {spells}});
+  const spell = (level, isPrepared) => ({id: null, name: "S", level, isAlwaysPrepared: false, isPrepared, text: ""});
+  equal("a wizard prepares INT plus level and knows cantrips by the table", spellBudget(cast("srd_wizard", 5, [spell(0, true), spell(1, true), spell(1, false)])),
+    {mode: "prepared", cantrips: {used: 1, limit: 4}, spells: {used: 1, limit: 5}});
+  equal("a bard knows a set number of spells, and every one counts", spellBudget(cast("srd_bard", 3, [spell(1, false), spell(2, true)])),
+    {mode: "known", cantrips: {used: 0, limit: 2}, spells: {used: 2, limit: 6}});
+  equal("a fighter, or a class of your own, has no budget", [spellBudget(cast("srd_fighter", 3, [])).mode, spellBudget(classes.withOwnClass(c, "Oathbound")).mode], [null, null]);
+  equal("the always-prepared tag follows the class", [classes.alwaysPreparedTag(c), classes.alwaysPreparedTag(classes.withSrdClass(c, "srd_cleric")),
+    classes.alwaysPreparedTag(classes.withOwnClass(c, "Oathbound"))], ["Oath", "Domain", "Always"]);
+  fresh();
+  characterStore.togglePrepared(0);
+  equal("toggling a bubble unprepares that spell and saves it", [state.character.spellcasting.spells[0].isPrepared, spellBudget(state.character).spells.used,
+    stored(CHARACTER_KEY).spellcasting.spells[0].isPrepared], [false, 7, false]);
+}
+
 section("Building a new character");
 {
   const wizard = newCharacter({name: "Maren", classChoice: {id: "srd_wizard", name: null}, level: 3, raceChoice: {id: "srd_high-elf", name: null}});
@@ -572,7 +594,7 @@ section("Editing the spell list");
   fresh();
   const before = spells().length;
   characterStore.addSpell(library.find(spell => spell.id === "srd_bless"));
-  equal("adding appends a linked entry", spells()[before], {id: "srd_bless", name: "Bless", level: 1, isAlwaysPrepared: false, text: ""});
+  equal("adding appends a linked entry", spells()[before], {id: "srd_bless", name: "Bless", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""});
   characterStore.replaceSpell(0, library.find(spell => spell.id === "srd_shield-of-faith"));
   equal("swapping replaces in place", spells()[0].name, "Shield of Faith");
   characterStore.pinSpellVersion(6, library.find(spell => spell.id === "srd-2024_misty-step"));

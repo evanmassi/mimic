@@ -59,8 +59,9 @@ section("The sheet renders");
   equal("six saves and eighteen skills", els.main.find("prof").length, 24);
   equal("every attack renders", els.main.find("attack").length, 4);
   equal("every feature renders", els.main.find("feature").length, 11);
-  equal("spells split by level", els.main.find("spell-names").map(row => row.children.length), [6, 3, 5]);
-  equal("oath spells are marked", els.main.find("spell-always").length, 6);
+  equal("spells list one per line under each level", [els.main.find("spell-level-name").map(name => name.textContent), els.main.find("spell-row").length],
+    [["1st level", "2nd level", "3rd level"], 14]);
+  equal("oath spells are tagged, not coloured", els.main.find("spell-always").map(tag => tag.textContent), ["Oath", "Oath", "Oath", "Oath", "Oath", "Oath"]);
   equal("the version shows at the bottom", els.main.find("app-version")[0].textContent.startsWith("Mimic v"), true);
   check("a notes box and drawing pad render", els.main.find("notes-text").length === 1 && els.main.find("notes-pad").length === 1);
 }
@@ -581,6 +582,25 @@ section("Feature cards, the full rule, and editing features");
   tap(els.drawerbody, "Add it");
   equal("your own feature lands on the sheet with Remove", [card("Lucky Coin").find("feature-text")[0].textContent, byText(card("Lucky Coin"), "Remove") !== undefined],
     ["Once a day, reroll a 1.", true]);
+}
+
+section("Preparing spells");
+{
+  fresh();
+  const counts = () => els.main.find("spell-count").map(count => count.textContent);
+  const row = name => els.main.find("spell-row").find(item => item.find("spell")[0].textContent === name);
+  equal("the budget shows prepared against the limit, with a legend", [counts(), els.main.find("spell-legend").length], [["Prepared 8 of 8"], 1]);
+  row("Revivify").find("spell-bubble")[0].fire("click");
+  equal("tapping a bubble unprepares the spell, greys it and updates the count",
+    [counts(), row("Revivify").find("spell-bubble")[0].dataset.on, row("Revivify").find("spell")[0].dataset.ready], [["Prepared 7 of 8"], "off", "off"]);
+  equal("an Oath spell's bubble is filled and can't be tapped", [row("Misty Step").find("spell-bubble")[0].dataset.always, row("Misty Step").find("spell-bubble")[0].disabled], ["on", true]);
+  row("Revivify").find("spell-bubble")[0].fire("click");
+  state.character = {...state.character, spellcasting: {spells: [...state.character.spellcasting.spells, {id: null, name: "Bless", level: 1, isAlwaysPrepared: false, isPrepared: true, text: ""}]}};
+  render();
+  equal("going over the limit marks the count", els.main.find("spell-count")[0].dataset.over, "on");
+  row("Revivify").find("spell")[0].fire("click");
+  await settle();
+  check("tapping a name still opens the spell", drawerOpen() && els.drawertitle.textContent.includes("Revivify"));
 }
 
 section("Whimsy");

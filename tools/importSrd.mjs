@@ -81,12 +81,20 @@ function casting(slots, isPact){
   return top === FULL_CASTER_TOP_SLOT ? "full" : "half";
 }
 
+function countsByLevel(one, suffix){
+  const feature = one.features.find(candidate => candidate.key.endsWith(suffix));
+  if(!feature) return null;
+  const table = tableOf(feature);
+  return Array.from({length: MAX_LEVEL}, (_, at) => Number(table[at + 1] || 0));
+}
+
 function classRecord(one){
   const isPact = one.features.some(feature => feature.key.endsWith("_slot-level"));
   const slots = isPact ? pactSlots(one) : tableSlots(one);
   return {name: one.name, hitDie: Number(one.hit_dice.slice(1)),
     saves: ABILITIES.map(ability => ability.key).filter(key => one.saving_throws.some(save => abilityKey(save.name) === key)),
-    casting: casting(slots, isPact), slots, features: featuresByLevel(one)};
+    casting: casting(slots, isPact), slots, cantripsKnown: countsByLevel(one, "_cantrips-known"), spellsKnown: countsByLevel(one, "_spells-known"),
+    features: featuresByLevel(one)};
 }
 
 function raceRecords(races){
