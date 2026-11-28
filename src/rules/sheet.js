@@ -1,6 +1,6 @@
 import {ABILITIES, SKILLS} from "../data/abilities.js";
 import {featuresOf} from "./features.js";
-import {characterLevel, slotTotals} from "./classes.js";
+import {characterLevel, slotTotals, spellcastingAbility, tableRow} from "./classes.js";
 import {baseSpeed} from "./races.js";
 import {CONDITIONS, EXHAUSTION_CHECKS_DISADVANTAGED, EXHAUSTION_SPEED_HALVED, EXHAUSTION_ROLLS_DISADVANTAGED, EXHAUSTION_HP_HALVED,
   EXHAUSTION_SPEED_ZERO} from "../data/conditions.js";
@@ -23,7 +23,7 @@ export const passivePerception = character => 10 + skillBonus(character, SKILLS.
 export const initiative = character => abilityMod(character, "dex");
 
 export const spellAttack = character =>
-  proficiencyBonus(characterLevel(character)) + abilityMod(character, character.spellcasting.ability);
+  proficiencyBonus(characterLevel(character)) + (spellcastingAbility(character) ? abilityMod(character, spellcastingAbility(character)) : 0);
 export const spellSaveDc = character => 8 + spellAttack(character);
 
 export const attackBonus = (character, attack) =>
@@ -31,8 +31,12 @@ export const attackBonus = (character, attack) =>
 export const damageBonus = (character, attack) =>
   abilityMod(character, attack.ability) + attack.magicBonus + attack.damageBonus;
 
-export const formulaValue = (character, formula) =>
-  (formula.base || 0) + (formula.ability ? abilityMod(character, formula.ability) : 0) + (formula.perLevel || 0) * characterLevel(character);
+export function formulaValue(character, formula){
+  const level = characterLevel(character);
+  const value = (formula.base || 0) + (formula.ability ? abilityMod(character, formula.ability) : 0) + (formula.perLevel || 0) * level +
+    (formula.byLevel ? formula.byLevel[tableRow(level)] : 0);
+  return "min" in formula ? Math.max(formula.min, value) : value;
+}
 
 export const slotDice = (tracker, slotLevel) =>
   Math.min(tracker.maxDice, tracker.baseDice + slotLevel - 1) + tracker.die;
@@ -66,11 +70,8 @@ export const attacksPerAction = (character, play) =>
 
 export function saveSeals(character, play){
   const isConscious = !activeConditions(character, play).some(condition => condition.key === "unconscious");
-  return activeEffects(character, play).filter(effects => effects.saveBonus).map(({saveBonus, whileConscious}) => {
-    const amount = formulaValue(character, saveBonus.amount);
-    return {label: saveBonus.label, amount: "min" in saveBonus ? Math.max(saveBonus.min, amount) : amount,
-      isLit: !whileConscious || isConscious};
-  });
+  return activeEffects(character, play).filter(effects => effects.saveBonus).map(({saveBonus, whileConscious}) =>
+    ({label: saveBonus.label, amount: formulaValue(character, saveBonus.amount), isLit: !whileConscious || isConscious}));
 }
 
 const ROLL_PICKS = {

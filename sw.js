@@ -14,6 +14,7 @@ const ASSETS = [
   "./art/d8-iron.webp",
   "./art/skull.webp",
   "./src/data/abilities.js",
+  "./src/data/classes.js",
   "./src/data/conditions.js",
   "./src/data/constants.js",
   "./src/data/features.js",

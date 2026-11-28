@@ -1,7 +1,8 @@
 export const SAMPLE_CHARACTER = {
   name: "Nawe Ironshell",
   playerName: "Evan",
-  classes: [{classId: "srd_paladin", name: null, subclassId: null, subclass: "Oath of the Ancients", level: 10, hitDie: null, slots: null}],
+  classes: [{classId: "srd_paladin", name: null, subclassId: null, subclass: "Oath of the Ancients", level: 10, hitDie: null, slots: null,
+    spellcastingAbility: null}],
   race: {raceId: null, name: "Tortle", speed: 30},
   background: "Outlander",
   alignment: "Neutral Good",
@@ -18,7 +19,6 @@ export const SAMPLE_CHARACTER = {
     {name: "Staff", ability: "str", magicBonus: 0, damageDice: "1d4", damageBonus: 2, damageType: "B"}
   ],
   spellcasting: {
-    ability: "cha",
     spells: [
       {id: null, name: "Compelled Duel", level: 1, isAlwaysPrepared: false, text: ""},
       {id: "srd-2024_ensnaring-strike", name: "Ensnaring Strike", level: 1, isAlwaysPrepared: true, text: ""},
@@ -37,11 +37,10 @@ export const SAMPLE_CHARACTER = {
     ]
   },
   features: [
-    {id: "mimic_tortle_shell-defense"}, {id: "srd_paladin_divine-smite"}, {id: "srd_paladin_lay-on-hands"},
-    {id: "srd_paladin_divine-sense"}, {id: "mimic_oath-of-the-ancients_channel-divinity"}, {id: "srd_paladin_extra-attack"},
-    {id: "srd_paladin_aura-of-protection"}, {id: "srd_paladin_aura-of-courage"}, {id: "mimic_oath-of-the-ancients_aura-of-warding"},
-    {id: "mimic_tortle_hold-breath"}, {id: "srd_paladin_divine-health"}
+    {id: "mimic_tortle_shell-defense"}, {id: "mimic_oath-of-the-ancients_channel-divinity"},
+    {id: "mimic_oath-of-the-ancients_aura-of-warding"}, {id: "mimic_tortle_hold-breath"}
   ],
+  hiddenFeatures: ["srd_paladin_fighting-style", "srd_paladin_spellcasting", "srd_paladin_sacred-oath", "srd_paladin_ability-score-improvement"],
   otherProficiencies: [
     "Languages: Common, Aquan, Orc (picked up living near the Moonsea)",
     "Weapons: simple and martial"

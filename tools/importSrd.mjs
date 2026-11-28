@@ -9,6 +9,9 @@ const MAX_LEVEL = 20;
 const FULL_CASTER_TOP_SLOT = 9;
 const RACE_STATS = ["Ability Score Increase", "Age", "Alignment", "Size", "Speed", "Languages"];
 const TABLE_SUFFIX = " table";
+const COLUMN_ONLY = "[Column data]";
+// PITFALL: Open5e gives Timeless Body no gained_at level; the SRD grants it at druid 18.
+const MISSING_LEVELS = {"srd_druid_timeless-body": 18};
 const ATTRIBUTION = "This work includes material taken from the System Reference Document 5.1 (\"SRD 5.1\") by Wizards of the Coast LLC and available at https://dnd.wizards.com/resources/systems-reference-document. The SRD 5.1 is licensed under the Creative Commons Attribution 4.0 International License available at https://creativecommons.org/licenses/by/4.0/legalcode.";
 
 async function getAll(path){
@@ -29,10 +32,17 @@ const abilityKey = name => ABILITIES.find(ability => ability.name === name).key;
 const ordinal = text => Number.parseInt(text, 10);
 const tableOf = feature => Object.fromEntries(feature.data_for_class_table.map(row => [row.level, row.column_value]));
 
+const levelFeatures = one => one.features
+  .filter(feature => feature.feature_type === "CLASS_LEVEL_FEATURE" && feature.desc.trim() !== COLUMN_ONLY);
+
+const gainedAt = feature => feature.gained_at.length ? Math.min(...feature.gained_at.map(gain => gain.level)) : MISSING_LEVELS[feature.key];
+
+const featuresByLevel = one => levelFeatures(one)
+  .map(feature => ({id: feature.key, level: gainedAt(feature)}))
+  .sort((a, b) => a.level - b.level || a.id.localeCompare(b.id));
+
 function classFeatures(classes){
-  return classes.flatMap(one => one.features
-    .filter(feature => feature.feature_type === "CLASS_LEVEL_FEATURE")
-    .map(feature => [feature.key, record(feature.name, feature.desc.trim())]));
+  return classes.flatMap(one => levelFeatures(one).map(feature => [feature.key, record(feature.name, feature.desc.trim())]));
 }
 
 function raceFeatures(races){
@@ -71,7 +81,7 @@ function classRecord(one){
   const slots = isPact ? pactSlots(one) : tableSlots(one);
   return {name: one.name, hitDie: Number(one.hit_dice.slice(1)),
     saves: ABILITIES.map(ability => ability.key).filter(key => one.saving_throws.some(save => abilityKey(save.name) === key)),
-    casting: casting(slots, isPact), slots};
+    casting: casting(slots, isPact), slots, features: featuresByLevel(one)};
 }
 
 function raceRecords(races){
@@ -85,7 +95,9 @@ function raceRecords(races){
     const parent = parentOf[race.subspecies_of];
     return !parent || race.name.includes(parent.name) ? race.name : `${race.name} ${parent.name}`;
   };
-  return races.filter(race => !hasChildren(race.key)).map(race => [race.key, {name: nameOf(race), speed: speedOf(race)}]);
+  const traitIds = race => [...(race.subspecies_of ? traitIds(parentOf[race.subspecies_of]) : []),
+    ...race.traits.filter(trait => !RACE_STATS.includes(trait.name) && !trait.name.endsWith(TABLE_SUFFIX)).map(trait => `${race.key}_${slug(trait.name)}`)];
+  return races.filter(race => !hasChildren(race.key)).map(race => [race.key, {name: nameOf(race), speed: speedOf(race), traits: traitIds(race)}]);
 }
 
 const literal = (name, entries) =>
@@ -101,7 +113,7 @@ const subclasses = classes.filter(one => one.subclass_of);
 fs.writeFileSync(root + "src/data/srdFeatures.js", literal("SRD_FEATURES", features));
 fs.writeFileSync(root + "src/data/srdClasses.js",
   literal("SRD_CLASSES", baseClasses.map(one => [one.key, classRecord(one)])) + "\n" +
-  literal("SRD_SUBCLASSES", subclasses.map(one => [one.key, {name: one.name, classId: one.subclass_of.key}])));
+  literal("SRD_SUBCLASSES", subclasses.map(one => [one.key, {name: one.name, classId: one.subclass_of.key, features: featuresByLevel(one)}])));
 fs.writeFileSync(root + "src/data/srdRaces.js", literal("SRD_RACES", raceRecords(races)));
 
 fs.writeFileSync(root + "docs/srd-licenses.md", `# SRD sources and licenses

@@ -10,7 +10,7 @@ function inlineParts(text){
   }).filter(part => part.text);
 }
 
-const kindOf = line => /^#+\s/.test(line) ? "heading" : /^[*-] /.test(line) ? "list" : line.startsWith("|") ? "table" : "paragraph";
+const kindOf = line => /^#+/.test(line) ? "heading" : /^[*-] /.test(line) ? "list" : line.startsWith("|") ? "table" : "paragraph";
 const cells = line => line.replace(/^\||\|$/g, "").split("|").map(cell => inlineParts(cell.trim()));
 
 function block({kind, lines}){

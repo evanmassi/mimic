@@ -15,9 +15,23 @@ export const SRD_FEATURE_EXTRAS = {
     effects: {attacks: 2}},
   "srd_paladin_aura-of-protection": {
     summary: "You and friendly creatures within 10 ft add your CHA modifier to saving throws while you're conscious.",
-    effects: {saveBonus: {label: "Aura", amount: {ability: "cha"}, min: 1}, whileConscious: true}},
+    effects: {saveBonus: {label: "Aura", amount: {ability: "cha", min: 1}}, whileConscious: true}},
   "srd_paladin_aura-of-courage": {summary: "You and friendly creatures within 10 ft can't be frightened."},
-  "srd_paladin_divine-health": {summary: "Immune to disease."}
+  "srd_paladin_divine-health": {summary: "Immune to disease."},
+  "srd_oath-of-devotion_channel-divinity": {tracker: {kind: "uses", max: {base: 1}, recharge: "short"}},
+  "srd_barbarian_rage": {
+    summary: "Bonus action, 1 minute, not in heavy armor: advantage on STR checks and saves, extra melee damage, resistance to bludgeoning, piercing and slashing. Unlimited at 20th level.",
+    tracker: {kind: "uses", max: {byLevel: [2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6]}, recharge: "long"}},
+  "srd_bard_bardic-inspiration": {tracker: {kind: "uses", max: {ability: "cha", min: 1}, recharge: "long"}},
+  "srd_cleric_channel-divinity": {
+    tracker: {kind: "uses", max: {byLevel: [1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3]}, recharge: "short"}},
+  "srd_druid_wild-shape": {tracker: {kind: "uses", max: {base: 2}, recharge: "short"}},
+  "srd_fighter_second-wind": {tracker: {kind: "uses", max: {base: 1}, recharge: "short"}},
+  "srd_fighter_action-surge": {
+    tracker: {kind: "uses", max: {byLevel: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2]}, recharge: "short"}},
+  "srd_monk_ki": {tracker: {kind: "pool", max: {perLevel: 1}, recharge: "short", isHealing: false, fixed: []}},
+  "srd_sorcerer_font-of-magic": {tracker: {kind: "pool", max: {perLevel: 1}, recharge: "long", isHealing: false, fixed: []}},
+  "srd_wizard_arcane-recovery": {tracker: {kind: "uses", max: {base: 1}, recharge: "long"}}
 };
 
 export const MIMIC_FEATURES = {

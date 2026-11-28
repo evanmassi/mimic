@@ -37,8 +37,10 @@ const DIVINE_SENSE = "srd_paladin_divine-sense";
 const CHANNEL_DIVINITY = "mimic_oath-of-the-ancients_channel-divinity";
 const EXTRA_ATTACK = "srd_paladin_extra-attack";
 const AURA_OF_PROTECTION = "srd_paladin_aura-of-protection";
-const libraryFeature = id => featuresOf({features: [{id}]})[0];
 const nawe = () => structuredClone(SAMPLE_CHARACTER);
+const withOnly = entries => ({...nawe(), features: entries, hiddenFeatures: [], race: {raceId: null, name: "Human", speed: 30},
+  classes: [{classId: null, name: "Commoner", subclassId: null, subclass: null, level: 1, hitDie: 8, slots: {}, spellcastingAbility: null}]});
+const libraryFeature = id => featuresOf(withOnly([{id}]))[0];
 const skill = id => SKILLS.find(one => one.id === id);
 const stored = (key, id = state.roster.activeId) => JSON.parse(localStorage.getItem(key + "." + id));
 const fresh = () => {
@@ -109,7 +111,8 @@ section("Seals on the saves");
   equal("the aura is never below +1", sheet.saveSeals(c, p)[0].amount, 1);
   c.features.push({id: "custom_ring", name: "Ring of Protection", text: "", tracker: null, effects: {saveBonus: {label: "Ring", amount: {base: 1}}}});
   equal("a flat bonus stays lit at 0 HP", sheet.saveSeals(c, {...p, hp: 0}).map(seal => [seal.label, seal.amount, seal.isLit]), [["Aura", 1, false], ["Ring", 1, true]]);
-  c.features = c.features.filter(feature => ![AURA_OF_PROTECTION, "custom_ring"].includes(feature.id));
+  c.features = c.features.filter(feature => feature.id !== "custom_ring");
+  c.hiddenFeatures = [...c.hiddenFeatures, AURA_OF_PROTECTION];
   equal("no save bonus, no seals", sheet.saveSeals(c, p), []);
 }
 
@@ -118,7 +121,7 @@ section("Attacks per action");
   const c = nawe();
   const p = play.newPlay(c);
   equal("Extra Attack makes it two", sheet.attacksPerAction(c, p), 2);
-  equal("without it, one", sheet.attacksPerAction({...c, features: c.features.filter(feature => feature.id !== EXTRA_ATTACK)}, p), 1);
+  equal("without it, one", sheet.attacksPerAction({...c, hiddenFeatures: [...c.hiddenFeatures, EXTRA_ATTACK]}, p), 1);
 }
 
 section("Conditions mark your rolls");
@@ -242,7 +245,7 @@ section("Feature library");
 {
   const fullShape = ["id", "name", "text", "source", "summary", "tracker", "effects"];
   const everyId = [...Object.keys(SRD_FEATURES), ...Object.keys(MIMIC_FEATURES)];
-  const library = featuresOf({features: everyId.map(id => ({id}))});
+  const library = featuresOf(withOnly(everyId.map(id => ({id}))));
   equal("every SRD and Mimic feature resolves with the whole shape", [library.length, library.filter(feature => fullShape.some(field => !(field in feature))).map(feature => feature.id)],
     [everyId.length, []]);
   equal("extras only name real SRD features", Object.keys(SRD_FEATURE_EXTRAS).filter(id => !(id in SRD_FEATURES)), []);
@@ -252,11 +255,37 @@ section("Feature library");
   equal("an SRD feature without extras has no summary, tracker or effects", [libraryFeature("srd_paladin_cleansing-touch").summary,
     libraryFeature("srd_paladin_cleansing-touch").tracker, libraryFeature("srd_dwarf_darkvision").effects], [null, null, null]);
   const c = nawe();
-  equal("Nawe is eleven pointers, all in the library", [c.features.length, c.features.every(entry => Object.keys(entry).join() === "id" && everyId.includes(entry.id))], [11, true]);
-  c.features = [{id: DIVINE_SENSE, summary: "My own words."}, {id: "custom_oath", name: "Oath", text: "", summary: null, tracker: null, effects: null, source: null}, {id: "gone"}];
-  const [sense, oath, ...rest] = featuresOf(c);
+  equal("Nawe's own extras are pointers into the library", c.features.every(entry => Object.keys(entry).join() === "id" && everyId.includes(entry.id)), true);
+  const [sense, oath, ...rest] = featuresOf(withOnly([{id: DIVINE_SENSE, summary: "My own words."},
+    {id: "custom_oath", name: "Oath", text: "", summary: null, tracker: null, effects: null, source: null}, {id: "gone"}]));
   equal("an edit replaces only its own field", [sense.summary, sense.tracker], ["My own words.", SRD_FEATURE_EXTRAS[DIVINE_SENSE].tracker]);
   equal("a homemade feature is kept whole, a pointer to nothing is skipped", [oath.name, rest], ["Oath", []]);
+}
+
+section("Features follow class, level and race");
+{
+  const c = nawe();
+  const names = character => featuresOf(character).map(feature => feature.name);
+  equal("Nawe's sheet shows his Paladin features by level, then his own", names(c),
+    ["Divine Sense", "Lay on Hands", "Divine Smite", "Divine Health", "Extra Attack", "Aura of Protection", "Aura of Courage",
+      "Shell Defense", "Channel Divinity", "Aura of Warding", "Hold Breath"]);
+  check("leveling up adds what the class grants", names(classes.withLevel(c, 11)).includes("Improved Divine Smite") && !names(c).includes("Improved Divine Smite"));
+  equal("a hidden feature stays off the sheet", names({...c, hiddenFeatures: []}).filter(name => !names(c).includes(name)),
+    ["Fighting Style", "Spellcasting", "Sacred Oath", "Ability Score Improvement"]);
+  equal("an SRD subclass adds its features by level", names(classes.withSrdSubclass(classes.withLevel(c, 7), "srd_oath-of-devotion")).filter(name => !names(c).includes(name)),
+    ["Oath Spells", "Tenets of Devotion", "Aura of Devotion"]);
+  const dwarf = races.withSrdRace(c, "srd_hill-dwarf");
+  check("an SRD race brings its traits, the parent race's first", names(dwarf).join().includes("Darkvision,Dwarven Resilience") && names(dwarf).includes("Dwarven Toughness"));
+  const edited = {...c, features: [...c.features, {id: LAY_ON_HANDS, summary: "My own words."}]};
+  equal("an edit to a class feature applies in place, not as an extra", [featuresOf(edited).length, featuresOf(edited).find(one => one.id === LAY_ON_HANDS).summary], [11, "My own words."]);
+  const fighter = classes.withLevel(classes.withSrdClass(c, "srd_fighter"), 17);
+  const uses = id => sheet.formulaValue(fighter, featuresOf(fighter).find(one => one.id === id).tracker.max);
+  equal("trackers scale with level: two Action Surges at 17", [uses("srd_fighter_action-surge"), uses("srd_fighter_second-wind")], [2, 1]);
+  const barbarian = classes.withLevel(classes.withSrdClass(c, "srd_barbarian"), 6);
+  equal("rages follow the table", sheet.formulaValue(barbarian, featuresOf(barbarian).find(one => one.id === "srd_barbarian_rage").tracker.max), 4);
+  equal("a minimum holds when the ability is low", sheet.formulaValue({...c, scores: {...c.scores, cha: 6}}, {ability: "cha", min: 1}), 1);
+  equal("an SRD class knows its spellcasting ability; an own class keeps what it had", [classes.spellcastingAbility(c), classes.spellcastingAbility(classes.withSrdClass(c, "srd_wizard")),
+    classes.spellcastingAbility(classes.withSrdClass(c, "srd_fighter")), classes.spellcastingAbility(classes.withOwnClass(c, "Oathbound"))], ["cha", "int", null, "cha"]);
 }
 
 section("The roster");
@@ -286,15 +315,15 @@ section("The roster");
 section("Classes and races");
 {
   const c = nawe();
-  equal("Nawe is an SRD Paladin with her own oath and race", [classes.characterClass(c), classes.subclassName(c), races.raceName(c), classes.srdClassId(c), races.srdRaceId(c)],
+  equal("Nawe is an SRD Paladin with his own oath and race", [classes.characterClass(c), classes.subclassName(c), races.raceName(c), classes.srdClassId(c), races.srdRaceId(c)],
     ["Paladin", "Oath of the Ancients", "Tortle", "srd_paladin", null]);
-  equal("her level, hit die, slots and speed match the paper sheet", [classes.characterLevel(c), classes.hitDie(c), classes.slotTotals(c), races.baseSpeed(c)],
+  equal("his level, hit die, slots and speed match the paper sheet", [classes.characterLevel(c), classes.hitDie(c), classes.slotTotals(c), races.baseSpeed(c)],
     [10, 10, {1: 4, 2: 3, 3: 2}, 30]);
   equal("the roster line reads race, class, level and subclass", classes.classLine(c), "Tortle Paladin 10 · Oath of the Ancients");
   equal("slots follow the class table as she levels", [classes.slotTotals(classes.withLevel(c, 1)), classes.slotTotals(classes.withLevel(c, 17))],
     [{}, {1: 4, 2: 3, 3: 3, 4: 3, 5: 1}]);
   const wizard = classes.withSrdClass(c, "srd_wizard");
-  equal("a new SRD class brings its hit die and slots, keeps her own subclass and set saves", [classes.hitDie(wizard), classes.slotTotals(wizard)[5], classes.subclassName(wizard), wizard.saveProficiencies],
+  equal("a new SRD class brings its hit die and slots, keeps his own subclass and set saves", [classes.hitDie(wizard), classes.slotTotals(wizard)[5], classes.subclassName(wizard), wizard.saveProficiencies],
     [6, 2, "Oath of the Ancients", ["wis", "cha"]]);
   equal("with no saves set, the class fills them in", classes.withSrdClass({...c, saveProficiencies: []}, "srd_rogue").saveProficiencies, ["dex", "int"]);
   const devoted = classes.withSrdSubclass(c, "srd_oath-of-devotion");
@@ -452,6 +481,7 @@ section("Spell text formatting");
   equal("block kinds", blocks.map(block => block.kind), ["paragraph", "list", "table", "heading"]);
   equal("inline styles", blocks[0].parts.map(part => part.style), ["plain", "strong", "plain", "emphasis", "plain"]);
   equal("list items", blocks[1].items.map(item => item[0].text), ["one", "two"]);
+  equal("headings may leave out the space after the hashes", textBlocks("###Archery\n\nRanged.").map(block => block.kind), ["heading", "paragraph"]);
   equal("table drops the separator row", blocks[2].rows.map(row => row.map(cell => cell[0].text)), [["d4", "Effect"], ["1", "Fire"]]);
   equal("level labels", [0, 1, 2, 3, 4, 9].map(levelLabel), ["Cantrip", "1st level", "2nd level", "3rd level", "4th level", "9th level"]);
   equal("levels include cantrips and slotless spells", spellRules.spellLevels({1: 2, 2: 1}, [{level: 0}, {level: 4}, {level: 1}]), [0, 1, 2, 4]);

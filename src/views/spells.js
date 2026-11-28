@@ -4,7 +4,7 @@ import {toggleSlot} from "../store/play.js";
 import {setSlotTotal} from "../store/character.js";
 import {spellSaveDc, spellAttack, rollMark} from "../rules/sheet.js";
 import {spellLevels} from "../rules/spells.js";
-import {characterLevel, characterClass, slotTotals, srdClassId} from "../rules/classes.js";
+import {characterLevel, characterClass, slotTotals, srdClassId, spellcastingAbility} from "../rules/classes.js";
 import {signed} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -50,7 +50,7 @@ export function renderSpells(main){
   const attack = statBox("spell-stat", signed(spellAttack(character)), "Attack");
   const roll = rollMark(character, state.play, "attack");
   if(roll) attack.appendChild(diceMark(roll));
-  head.append(statBox("spell-stat", casting.ability.toUpperCase(), "Ability"), statBox("spell-stat", spellSaveDc(character), "Save DC"), attack);
+  head.append(statBox("spell-stat", (spellcastingAbility(character) || "—").toUpperCase(), "Ability"), statBox("spell-stat", spellSaveDc(character), "Save DC"), attack);
   box.appendChild(head);
   const slots = slotTotals(character);
   if(state.isEditing && srdClassId(character)) box.append(el("span", "stat-label", `Slots per level · from ${characterClass(character)} ${characterLevel(character)}`));

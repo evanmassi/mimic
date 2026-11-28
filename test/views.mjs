@@ -24,7 +24,7 @@ const DIVINE_SMITE = "srd_paladin_divine-smite";
 const LAY_ON_HANDS = "srd_paladin_lay-on-hands";
 const DIVINE_SENSE = "srd_paladin_divine-sense";
 const EXTRA_ATTACK = "srd_paladin_extra-attack";
-const libraryFeature = id => featuresOf({features: [{id}]})[0];
+const libraryFeature = id => featuresOf(state.character).find(feature => feature.id === id);
 const nodes = root => root.children.flatMap(child => [child, ...nodes(child)]);
 const byText = (root, text) => nodes(root).find(node => node.tag === "button" && (node.textContent === text || node.attrs["aria-label"] === text));
 const tap = (root, text) => byText(root, text).fire("click");
@@ -290,7 +290,7 @@ section("Chapter tabs in the HUD");
   equal("tapping one scrolls there and underlines it", [window.scrolls.length, tabs().find(tab => tab.dataset.on === "on").textContent], [1, "Spells"]);
   render();
   equal("the underline survives a redraw", tabs().find(tab => tab.dataset.on === "on").textContent, "Spells");
-  state.character = {...state.character, spellcasting: null, features: state.character.features.filter(feature => feature.id !== DIVINE_SMITE)};
+  state.character = {...state.character, spellcasting: null, hiddenFeatures: [...state.character.hiddenFeatures, DIVINE_SMITE]};
   render();
   check("no spellcasting, no Spells tab", !tabs().some(tab => tab.textContent === "Spells"));
 }
@@ -392,7 +392,7 @@ section("Attack rows");
   equal("name, to-hit with its ability, damage with its type", [trident.find("attack-name")[0].textContent, trident.find("attack-bonus")[0].textContent,
     trident.find("attack-ability")[0].textContent, trident.find("attack-dice")[0].textContent, trident.find("damage-type")[0].dataset.type], ["Trident +1", "+10", "STR", "1d6+8", "P"]);
   equal("Extra Attack shows on top", els.main.find("attack-count")[0].textContent, "2 attacks per Attack action");
-  state.character = {...state.character, attacks: [{...state.character.attacks[0], damageType: "fire"}], features: state.character.features.filter(feature => feature.id !== EXTRA_ATTACK)};
+  state.character = {...state.character, attacks: [{...state.character.attacks[0], damageType: "fire"}], hiddenFeatures: [...state.character.hiddenFeatures, EXTRA_ATTACK]};
   render();
   equal("other damage types show as a word", [els.main.find("damage-type")[0].dataset.type, els.main.find("damage-type")[0].textContent], ["word", "fire"]);
   equal("one attack per action needs no line", els.main.find("attack-top").length, 0);

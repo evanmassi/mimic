@@ -1,5 +1,7 @@
 import {SRD_FEATURES} from "../data/srdFeatures.js";
 import {SRD_FEATURE_EXTRAS, MIMIC_FEATURES, MIMIC_SOURCE} from "../data/features.js";
+import {classFeatureIds} from "./classes.js";
+import {raceFeatureIds} from "./races.js";
 
 const NO_MECHANICS = {summary: null, tracker: null, effects: null};
 
@@ -11,6 +13,12 @@ const FEATURE_LIBRARY = {
 const resolved = entry => entry.id in FEATURE_LIBRARY ? {id: entry.id, ...FEATURE_LIBRARY[entry.id], ...entry} : entry;
 const isWhole = feature => typeof feature.name === "string";
 
-export const hasFeatureList = character => Array.isArray(character.features);
+export const hasFeatureList = character => Array.isArray(character.features) && Array.isArray(character.hiddenFeatures);
 
-export const featuresOf = character => character.features.map(resolved).filter(isWhole);
+export function featuresOf(character){
+  const granted = [...classFeatureIds(character), ...raceFeatureIds(character)];
+  const ownEntry = new Map(character.features.map(entry => [entry.id, entry]));
+  const shown = granted.filter(id => !character.hiddenFeatures.includes(id)).map(id => ownEntry.get(id) || {id});
+  const extras = character.features.filter(entry => !granted.includes(entry.id));
+  return [...shown, ...extras].map(resolved).filter(isWhole);
+}
