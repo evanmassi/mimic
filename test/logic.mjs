@@ -30,6 +30,7 @@ const {SPELL_SOURCES} = await import("../src/data/spellSources.js");
 const backupRules = await import("../src/rules/backup.js");
 const backupStore = await import("../src/store/backup.js");
 const portraitStore = await import("../src/store/portraits.js");
+const notesStore = await import("../src/store/notes.js");
 const {newCharacter} = await import("../src/rules/newCharacter.js");
 const {spellBudget, castOptions} = await import("../src/rules/spellcasting.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
@@ -418,6 +419,27 @@ section("Page 2: story and pictures");
   roster.switchCharacter(id);
   roster.deleteCharacter(maren);
   equal("deleting a character erases its pictures and leaves the others'", [stored(PORTRAITS_KEY, maren), stored(PORTRAITS_KEY, id)], [null, ["a", "c"]]);
+}
+
+section("Duplicating a character");
+{
+  fresh();
+  const original = state.roster.activeId;
+  playStore.takeDamage(30);
+  portraitStore.addPortrait("picture");
+  notesStore.setNoteText("Owes the ferryman.");
+  roster.createCharacter(newCharacter({name: "Maren", classChoice: {id: "srd_cleric", name: null}, level: 1, raceChoice: {id: "srd_human", name: null}}));
+  const maren = state.roster.activeId;
+  roster.duplicateCharacter(original);
+  const copy = state.roster.ids[1];
+  equal("the copy goes right after the original, and you keep playing who you were", [state.roster.ids, state.roster.activeId], [[original, copy, maren], maren]);
+  roster.switchCharacter(copy);
+  equal("it copies the sheet, notes and pictures under a new name with a fresh session",
+    [state.character.name, state.character.classes, state.notes.text, state.portraits, state.play.hp],
+    ["Nawe Ironshell (copy)", nawe().classes, "Owes the ferryman.", ["picture"], 106]);
+  characterStore.setField("name", "Nawe the Bold");
+  roster.switchCharacter(original);
+  equal("changing the copy leaves the original alone", [state.character.name, state.play.hp], ["Nawe Ironshell", 76]);
 }
 
 section("Building a new character");

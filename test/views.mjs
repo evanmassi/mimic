@@ -261,8 +261,10 @@ section("Characters open from the name");
   const rows = () => els.drawerbody.find("swipe");
   const nameOf = row => row.find("pick-name")[0].textContent;
   els.hud.find("hud-name")[0].fire("click");
-  equal("tapping the name lists your one character, marked as playing, with no swipe hint", [drawerOpen(), els.drawertitle.textContent, rows().map(nameOf),
-    els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("drawer-hint").length], [true, "Characters", ["Nawe Ironshell"], ["Playing"], 0]);
+  equal("tapping the name lists your one character, marked as playing, with the swipe hint", [drawerOpen(), els.drawertitle.textContent, rows().map(nameOf),
+    els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("drawer-hint")[0].textContent],
+    [true, "Characters", ["Nawe Ironshell"], ["Playing"], "Swipe a character left to copy or delete it."]);
+  equal("a lone character can be copied but not deleted", rows()[0].find("swipe-actions")[0].children.map(button => button.attrs["aria-label"]), ["Duplicate"]);
   setField("name", "Brindle Ashfoot");
   tap(els.drawerbody, "New character");
   const draftField = label => els.drawerbody.find("banner-field").find(box => box.find("stat-label")[0].textContent === label);
@@ -311,7 +313,11 @@ section("Characters open from the name");
   tap(rows()[1], "Delete");
   tap(els.drawerbody, "Delete for good");
   equal("deleting returns to a shorter list", [els.drawertitle.textContent, rows().map(nameOf), state.roster.ids.length], ["Characters", ["Brindle Ashfoot"], 1]);
-  equal("a lone character has nothing behind it to swipe to", rows()[0].find("swipe-actions")[0].children.length, 0);
+  tap(rows()[0], "Duplicate");
+  equal("Duplicate puts a copy right under the original and stays in the drawer", [drawerOpen(), rows().map(nameOf), hudText("hud-name")],
+    [true, ["Brindle Ashfoot", "Brindle Ashfoot (copy)"], "Brindle Ashfoot"]);
+  equal("each row now offers copy and delete as icons", rows()[0].find("swipe-actions")[0].children.map(button => [button.attrs["aria-label"], button.dataset.icon]),
+    [["Duplicate", "copy"], ["Delete", "trash"]]);
 }
 
 section("A character the app can't read");

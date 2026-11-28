@@ -1,5 +1,5 @@
 import {state} from "../../store/state.js";
-import {listCharacters, switchCharacter, deleteCharacter} from "../../store/roster.js";
+import {listCharacters, switchCharacter, deleteCharacter, duplicateCharacter} from "../../store/roster.js";
 import {shortDate} from "../../rules/format.js";
 import {classLine} from "../../rules/classes.js";
 import {makeSwipeRow} from "../../ui/swipe.js";
@@ -41,19 +41,24 @@ function confirmDelete({id, character, lastBackup}){
     actions);
 }
 
+function rowActions(entry, canDelete){
+  const duplicate = entry.character ? actionButton("Duplicate", {icon: "copy"}, () => {
+    duplicateCharacter(entry.id);
+    openRosterDrawer();
+  }) : null;
+  const remove = canDelete ? actionButton("Delete", {icon: "trash", tone: "blood"}, () => confirmDelete(entry)) : null;
+  return [duplicate, remove].filter(Boolean);
+}
+
 export function openRosterDrawer(){
   const body = openDrawer("Characters");
   const entries = listCharacters();
   const canDelete = entries.length > 1;
   const list = el("div", "pick-list roster");
-  entries.forEach(entry => {
-    const actions = canDelete ? [actionButton("Delete", {tone: "blood"}, () => confirmDelete(entry))] : [];
-    list.appendChild(makeSwipeRow(rosterPick(entry.id, entry.character), actions, () => {
-      if(entry.character) choose(entry.id);
-    }));
-  });
-  body.appendChild(list);
-  if(canDelete) body.appendChild(el("p", "drawer-hint", "Swipe a character left for more."));
+  entries.forEach(entry => list.appendChild(makeSwipeRow(rosterPick(entry.id, entry.character), rowActions(entry, canDelete), () => {
+    if(entry.character) choose(entry.id);
+  })));
+  body.append(list, el("p", "drawer-hint", "Swipe a character left to copy or delete it."));
   const create = el("div", "drawer-actions");
   create.appendChild(actionButton("New character", {}, openNewCharacterDrawer));
   body.appendChild(create);

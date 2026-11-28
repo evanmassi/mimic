@@ -25,6 +25,8 @@
 .btn[data-icon="close"]{--btn-icon:var(--icon-close)}
 .btn[data-icon="quill"]{--btn-icon:var(--icon-quill)}
 .btn[data-icon="moon"]{--btn-icon:var(--icon-moon)}
+.btn[data-icon="copy"]{--btn-icon:var(--icon-copy)}
+.btn[data-icon="trash"]{--btn-icon:var(--icon-trash)}
 .btn[data-icon][data-tone="blood"]{color:var(--blood-deep)}
 .btn[data-icon][data-chosen="on"]{background:var(--ink);color:var(--ink-on-dark)}
 .btn[data-icon]:disabled{opacity:.28}

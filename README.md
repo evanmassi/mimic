@@ -31,7 +31,8 @@ Open it at **https://evanmassi.github.io/mimic/**
   their own as you level, each with the full rule a tap away; with the Edit quill you can hide one, or add any feature
   from the SRD or write your own.
 - Short and long rests bring back what they should.
-- Keeps more than one character. Tap the name at the top to switch, start a new one, or swipe one left to delete it.
+- Keeps more than one character. Tap the name at the top to switch, start a new one, or swipe one left to copy or
+  delete it.
   Each keeps its own sheet, session and notes.
 - Backup, folded at the very bottom, saves the character you're playing, with its session and notes, to one small
   file (the share sheet on a phone, a download on a computer). Loading a file replaces that character after showing

@@ -1,5 +1,6 @@
 import {SAMPLE_CHARACTER, SAMPLE_NOTES} from "../data/sampleCharacter.js";
 import {BLANK_NOTES} from "../data/blankCharacter.js";
+import {COPY_SUFFIX} from "../data/constants.js";
 import {isCharacter, withCharacterDefaults, withPlayDefaults} from "../rules/characterShape.js";
 import {newPlay} from "../rules/play.js";
 import {state, changes} from "./state.js";
@@ -69,6 +70,15 @@ export function addCharacter(entry, keptId){
 export function replaceCharacter(id, entry){
   writeEntry(id, entry);
   setRoster({...state.roster, activeId: id});
+}
+
+export function duplicateCharacter(id){
+  const character = withCharacterDefaults(loadCharacter(id));
+  const copyId = newId();
+  writeEntry(copyId, {character: {...character, name: `${character.name}${COPY_SUFFIX}`}, play: null,
+    notes: loadNotes(id) || structuredClone(BLANK_NOTES), portraits: loadPortraits(id) || []});
+  const at = state.roster.ids.indexOf(id) + 1;
+  setRoster({...state.roster, ids: [...state.roster.ids.slice(0, at), copyId, ...state.roster.ids.slice(at)]});
 }
 
 export function createCharacter(character){

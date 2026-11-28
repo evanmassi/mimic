@@ -36,6 +36,7 @@ export const HOMEMADE_SPELL_LEVEL = 1;
 export const MAX_SPELL_LEVEL = 9;
 export const MAX_CHARACTER_LEVEL = 20;
 export const MAX_PORTRAITS = 3;
+export const COPY_SUFFIX = " (copy)";
 export const PORTRAIT_MAX_PX = 640;
 export const PORTRAIT_QUALITY = 0.82;
 export const ATTACK_ABILITIES = ["str", "dex"];
