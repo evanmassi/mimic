@@ -53,6 +53,13 @@ export function actionButton(label, options, onPress){
   return button;
 }
 
+export function characterCard(character, note){
+  const card = el("div", "character-card");
+  card.append(el("b", "character-card-name", character.name),
+    el("span", "character-card-meta", `${character.className} ${character.level} · ${note}`));
+  return card;
+}
+
 export function statBox(className, value, label, onPress){
   const box = el(onPress ? "button" : "div", className);
   if(onPress){

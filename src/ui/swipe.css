@@ -1,0 +1,10 @@
+.swipe{display:flex;align-items:center;touch-action:pan-y;--swipe:0px}
+.swipe[data-open="on"]{--swipe:60%}
+.swipe-content{flex:1;min-width:0}
+.swipe-actions{display:flex;align-items:center;flex-shrink:0;max-width:var(--swipe);overflow:hidden;transition:max-width 200ms ease-out}
+.swipe-actions > *{flex-shrink:0;margin-left:8px}
+.swipe[data-dragging="on"] .swipe-actions{transition:none}
+
+@media (prefers-reduced-motion: reduce){
+  .swipe-actions{transition:none}
+}

@@ -8,8 +8,8 @@ import {openBackupDrawer} from "./drawers/backupDrawer.js";
 
 function saveBackup(){
   const savedAt = new Date().toISOString();
-  const {character, play, notes} = state;
-  const file = new File([JSON.stringify(makeBackup(character, play, notes, savedAt), null, 2)], backupFileName(character, savedAt),
+  const {roster, character, play, notes} = state;
+  const file = new File([JSON.stringify(makeBackup(roster.activeId, character, play, notes, savedAt), null, 2)], backupFileName(character, savedAt),
     {type: "application/json"});
   if(navigator.canShare && navigator.canShare({files: [file]})){
     navigator.share({files: [file], title: "Mimic backup"}).then(() => markBackupSaved(savedAt), () => {});

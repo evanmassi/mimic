@@ -7,13 +7,15 @@ installStorage();
 
 const {SKILLS} = await import("../src/data/abilities.js");
 const {SAMPLE_CHARACTER} = await import("../src/data/sampleCharacter.js");
-const {CHARACTER_KEY, CHARACTER_V1_KEY, PLAY_KEY} = await import("../src/data/constants.js");
+const {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY, CHARACTER_V1_KEY, PLAY_V1_KEY, NOTES_V1_KEY, BACKUP_V1_KEY} = await import("../src/data/constants.js");
 const {FEATURES} = await import("../src/data/features.js");
 const {featuresOf} = await import("../src/rules/features.js");
 const sheet = await import("../src/rules/sheet.js");
 const play = await import("../src/rules/play.js");
 const {signed} = await import("../src/rules/format.js");
-const {state, hydrate} = await import("../src/store/state.js");
+const {state} = await import("../src/store/state.js");
+const roster = await import("../src/store/roster.js");
+const {hydrate} = roster;
 const playStore = await import("../src/store/play.js");
 const characterStore = await import("../src/store/character.js");
 const spellRules = await import("../src/rules/spells.js");
@@ -27,6 +29,7 @@ const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
 const nawe = () => structuredClone(SAMPLE_CHARACTER);
 const naweV1Save = () => JSON.parse(fs.readFileSync(new URL("./naweV1Save.json", import.meta.url), "utf8"));
 const skill = id => SKILLS.find(one => one.id === id);
+const stored = (key, id = state.roster.activeId) => JSON.parse(localStorage.getItem(key + "." + id));
 const fresh = () => {
   localStorage.clear();
   hydrate();
@@ -133,21 +136,29 @@ section("Backups");
   fresh();
   playStore.takeDamage(30);
   const savedAt = "2026-11-20T18:00:00.000Z";
-  const file = JSON.stringify(backupRules.makeBackup(state.character, state.play, state.notes, savedAt));
+  const file = JSON.stringify(backupRules.makeBackup(state.roster.activeId, state.character, state.play, state.notes, savedAt));
   const read = backupRules.readBackup(file);
-  equal("a backup reads back the sheet, session and notes", [read.character.name, read.play.hp, read.notes.text, read.savedAt], ["Nawe Ironshell", 76, state.notes.text, savedAt]);
+  equal("a backup reads back the character's id, sheet, session and notes", [read.characterId, read.character.name, read.play.hp, read.notes.text, read.savedAt],
+    [state.roster.activeId, "Nawe Ironshell", 76, state.notes.text, savedAt]);
   equal("the file is named for the character and day", backupRules.backupFileName(state.character, savedAt), "Nawe Ironshell - Mimic backup 2026-11-20.json");
   equal("anything else is turned away", ["not json", "{}", JSON.stringify({app: "mimic", format: 99, character: read.character}), JSON.stringify({app: "other", format: 1, character: read.character}),
     JSON.stringify({app: "mimic", format: 1, character: {name: "No scores", level: 1}})].map(backupRules.readBackup), [null, null, null, null, null]);
-  equal("a backup without a session starts a fresh one", backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: read.character})).play.hp, 106);
-  fresh();
+  const bare = backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: read.character}));
+  equal("a backup without a session or id starts a fresh session and has no id", [bare.play.hp, bare.characterId], [106, null]);
   playStore.takeDamage(5);
   backupStore.restoreBackup({...read, character: {...read.character, level: 11}});
-  equal("restoring replaces everything and clears undo", [state.character.level, state.play.hp, state.history.length], [11, 76, 0]);
-  equal("and it sticks after a reload", [JSON.parse(localStorage.getItem(CHARACTER_KEY)).level, JSON.parse(localStorage.getItem(PLAY_KEY)).hp], [11, 76]);
+  equal("restoring a character on the roster replaces it and clears undo", [state.roster.ids.length, state.character.level, state.play.hp, state.history.length], [1, 11, 76, 0]);
+  equal("and it sticks after a reload", [stored(CHARACTER_KEY).level, stored(PLAY_KEY).hp], [11, 76]);
   backupStore.markBackupSaved(savedAt);
   hydrate();
-  equal("the last backup time is remembered", state.lastBackup, savedAt);
+  equal("the last backup time is remembered for that character", [state.lastBackup, stored(BACKUP_KEY)], [savedAt, savedAt]);
+  fresh();
+  const first = state.roster.activeId;
+  backupStore.restoreBackup(read);
+  equal("a backup from another phone joins the roster under its own id", [state.roster.ids, state.roster.activeId], [[first, read.characterId], read.characterId]);
+  backupStore.restoreBackup(bare);
+  check("one without an id joins under a new one", state.roster.ids.length === 3 && ![first, read.characterId].includes(state.roster.activeId));
+  equal("a joined character has no backup yet", state.lastBackup, null);
 }
 
 section("Hit points");
@@ -203,23 +214,28 @@ section("Rests");
 section("Storage");
 {
   fresh();
-  equal("first run seeds the sample character", state.character.name, "Nawe Ironshell");
+  equal("first run seeds the sample character on a one-character roster", [state.character.name, state.roster.ids, JSON.parse(localStorage.getItem(ROSTER_KEY))],
+    ["Nawe Ironshell", [state.roster.activeId], state.roster]);
   equal("first run starts at full HP", state.play.hp, 106);
   playStore.takeDamage(30);
   characterStore.setScore("str", 18);
+  const id = state.roster.activeId;
   hydrate();
+  equal("the same character comes back after a reload", state.roster.activeId, id);
   equal("play state survives a reload", state.play.hp, 76);
   equal("character edits survive a reload", state.character.scores.str, 18);
-  check("character and play live under their own keys", localStorage.getItem(CHARACTER_KEY) && localStorage.getItem(PLAY_KEY));
+  check("sheet, session and notes live under the character's own keys", stored(CHARACTER_KEY) && stored(PLAY_KEY) && stored(NOTES_KEY));
 }
 
 section("Older saves");
 {
   localStorage.clear();
-  localStorage.setItem(PLAY_KEY, JSON.stringify({...play.newPlay(nawe()), slotsSpent: {1: 2, 3: 0}}));
+  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(nawe()), slotsSpent: {1: 2, 3: 0}}));
   hydrate();
+  equal("a session saved before any sheet edit joins with the sample sheet", [state.character.name, state.roster.ids.length], ["Nawe Ironshell", 1]);
   equal("slot counts from older saves load as orbs", state.play.slotsSpent, {1: [0, 1], 3: []});
-  localStorage.setItem(PLAY_KEY, JSON.stringify({...play.newPlay(nawe()), spent: {divineSense: 2, channelDivinity: 0, layOnHands: 15}}));
+  localStorage.clear();
+  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(nawe()), spent: {divineSense: 2, channelDivinity: 0, layOnHands: 15}}));
   hydrate();
   equal("use counts from older saves load as the rightmost orbs, pools stay amounts", state.play.spent,
     {divineSense: [3, 2], channelDivinity: [], layOnHands: 15});
@@ -241,24 +257,52 @@ section("Saves from before the library");
   localStorage.clear();
   const ring = {id: "ring", name: "Ring of Protection", text: "", tracker: null, effects: {saveBonus: {label: "Ring", amount: {base: 1}}}};
   const old = naweV1Save();
+  const lastBackup = "2026-11-25T12:00:00.000Z";
   localStorage.setItem(CHARACTER_V1_KEY, JSON.stringify({...old, level: 11, features: old.features.concat(ring)}));
-  localStorage.setItem(PLAY_KEY, JSON.stringify({...play.newPlay(old), spent: {divineSense: [2], layOnHands: 15}, active: ["shellDefense"]}));
+  localStorage.setItem(PLAY_V1_KEY, JSON.stringify({...play.newPlay(old), spent: {divineSense: [2], layOnHands: 15}, active: ["shellDefense"]}));
+  localStorage.setItem(NOTES_V1_KEY, JSON.stringify({text: "Owes the ferryman.", drawing: null}));
+  localStorage.setItem(BACKUP_V1_KEY, JSON.stringify(lastBackup));
   hydrate();
   const upgraded = featuresOf(state.character);
-  equal("an old save's copies become pointers, an unknown feature stays whole", state.character.features.map(entry => Object.keys(entry).length),
+  equal("an old save becomes the roster's first character", state.roster.ids.length, 1);
+  equal("its copies become pointers, an unknown feature stays whole", state.character.features.map(entry => Object.keys(entry).length),
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5]);
   equal("its stale copies now read the library", [upgraded.find(one => one.id === "shellDefense").tracker.effects.rolls, upgraded.find(one => one.id === "layOnHands").tracker.fixed,
     sheet.attacksPerAction(state.character, state.play), sheet.saveSeals(state.character, state.play).map(seal => seal.label)],
     [FEATURES.shellDefense.tracker.effects.rolls, FEATURES.layOnHands.tracker.fixed, 2, ["Aura", "Ring"]]);
-  equal("the sheet and session carry over", [state.character.level, state.play.spent, state.play.active, sheet.armorClass(state.character, state.play)],
-    [11, {divineSense: [2], layOnHands: 15}, ["shellDefense"], 23]);
+  equal("the sheet, session, notes and last backup carry over", [state.character.level, state.play.spent, state.play.active, sheet.armorClass(state.character, state.play), state.notes.text, state.lastBackup],
+    [11, {divineSense: [2], layOnHands: 15}, ["shellDefense"], 23, "Owes the ferryman.", lastBackup]);
   characterStore.setField("level", 12);
   hydrate();
-  equal("the next edit saves under the new key and the old save is kept", [JSON.parse(localStorage.getItem(CHARACTER_KEY)).level, JSON.parse(localStorage.getItem(CHARACTER_V1_KEY)).level, state.character.level], [12, 11, 12]);
+  equal("edits save under the character's keys and the old save is kept", [stored(CHARACTER_KEY).level, JSON.parse(localStorage.getItem(CHARACTER_V1_KEY)).level, state.roster.ids.length], [12, 11, 1]);
   const oldBackup = backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: naweV1Save()}));
   check("an old backup upgrades the same way", oldBackup.character.features.every(entry => Object.keys(entry).join() === "id"));
   const newBackup = backupRules.readBackup(JSON.stringify({app: "mimic", format: 2, character: {...naweV1Save(), features: [{id: "layOnHands", text: "Mine."}]}}));
   equal("a new backup keeps its edits", newBackup.character.features, [{id: "layOnHands", text: "Mine."}]);
+}
+
+section("The roster");
+{
+  fresh();
+  const first = state.roster.activeId;
+  characterStore.setField("name", "Brindle Ashfoot");
+  playStore.takeDamage(40);
+  roster.addSampleCharacter();
+  const second = state.roster.activeId;
+  equal("a new character joins the roster and is played at once", [state.roster.ids, state.character.name, state.play.hp], [[first, second], "Nawe Ironshell", 106]);
+  check("each character gets its own id", /^[0-9a-f]{16}$/.test(second) && second !== first);
+  playStore.takeDamage(10);
+  roster.switchCharacter(first);
+  equal("switching back finds that character's own sheet and session, with no undo carried over", [state.character.name, state.play.hp, state.history.length], ["Brindle Ashfoot", 66, 0]);
+  equal("the roster lists every character in order", roster.listCharacters().map(entry => entry.character.name), ["Brindle Ashfoot", "Nawe Ironshell"]);
+  state.isEditing = true;
+  roster.switchCharacter(second);
+  equal("switching leaves edit mode", [state.character.name, state.play.hp, state.isEditing], ["Nawe Ironshell", 96, false]);
+  roster.deleteCharacter(second);
+  equal("deleting the one you play switches to the next", [state.roster.ids, state.character.name], [[first], "Brindle Ashfoot"]);
+  equal("and erases its keys", [CHARACTER_KEY, PLAY_KEY, NOTES_KEY].map(key => stored(key, second)), [null, null, null]);
+  roster.deleteCharacter(first);
+  equal("the only character can't be deleted", [state.roster.ids, state.character.name], [[first], "Brindle Ashfoot"]);
 }
 
 section("Undo and concentration");

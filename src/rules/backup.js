@@ -4,8 +4,8 @@ import {hasFeatureList, upgradedFromV1} from "./features.js";
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
-export const makeBackup = (character, play, notes, savedAt) =>
-  ({app: "mimic", format: BACKUP_FORMAT, appVersion: APP_VERSION, savedAt, character, play, notes});
+export const makeBackup = (characterId, character, play, notes, savedAt) =>
+  ({app: "mimic", format: BACKUP_FORMAT, appVersion: APP_VERSION, savedAt, characterId, character, play, notes});
 
 export const backupFileName = (character, savedAt) =>
   `${character.name.replace(/[\\/:*?"<>|]/g, "")} - Mimic backup ${savedAt.slice(0, 10)}.json`;
@@ -19,6 +19,7 @@ export function readBackup(text){
   const character = data.format === 1 ? upgradedFromV1(data.character) : data.character;
   return {
     savedAt: typeof data.savedAt === "string" ? data.savedAt : null,
+    characterId: typeof data.characterId === "string" && data.characterId ? data.characterId : null,
     character,
     play: isObject(data.play) ? data.play : newPlay(character),
     notes: isObject(data.notes) ? data.notes : {text: "", drawing: null}

@@ -1,8 +1,6 @@
-import {loadCharacter, saveCharacter, loadPlay, savePlay, loadNotes, saveNotes, loadLastBackup} from "./storage.js";
-import {SAMPLE_CHARACTER, SAMPLE_NOTES} from "../data/sampleCharacter.js";
-import {newPlay} from "../rules/play.js";
+import {saveCharacter, savePlay, saveNotes} from "./storage.js";
 
-export const state = {character: null, play: null, notes: null, isEditing: false, openAttack: null, tray: null,
+export const state = {roster: null, character: null, play: null, notes: null, isEditing: false, openAttack: null, tray: null,
   history: [], notice: null, lastBackup: null, isBackupOpen: false};
 
 function channel(){
@@ -14,15 +12,6 @@ function channel(){
 }
 
 export const changes = channel();
-
-export function hydrate(){
-  state.character = loadCharacter() || structuredClone(SAMPLE_CHARACTER);
-  state.play = loadPlay(state.character) || newPlay(state.character);
-  state.notes = loadNotes() || structuredClone(SAMPLE_NOTES);
-  state.history = [];
-  state.notice = null;
-  state.lastBackup = loadLastBackup();
-}
 
 export function toggleEditing(){
   state.isEditing = !state.isEditing;
@@ -59,6 +48,6 @@ export function closeTray(){
   changes.notify();
 }
 
-export function persistCharacter(){ saveCharacter(state.character); }
-export function persistPlay(){ savePlay(state.play); }
-export function persistNotes(){ saveNotes(state.notes); }
+export function persistCharacter(){ saveCharacter(state.roster.activeId, state.character); }
+export function persistPlay(){ savePlay(state.roster.activeId, state.play); }
+export function persistNotes(){ saveNotes(state.roster.activeId, state.notes); }

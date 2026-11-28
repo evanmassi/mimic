@@ -1,10 +1,14 @@
 export const APP_VERSION = "0.2.0";
 
+export const ROSTER_KEY = "mimic.roster.v1";
 export const CHARACTER_KEY = "mimic.character.v2";
+export const PLAY_KEY = "mimic.play.v2";
+export const NOTES_KEY = "mimic.notes.v2";
+export const BACKUP_KEY = "mimic.backup.v2";
 export const CHARACTER_V1_KEY = "mimic.character.v1";
-export const PLAY_KEY = "mimic.play.v1";
-export const NOTES_KEY = "mimic.notes.v1";
-export const BACKUP_KEY = "mimic.backup.v1";
+export const PLAY_V1_KEY = "mimic.play.v1";
+export const NOTES_V1_KEY = "mimic.notes.v1";
+export const BACKUP_V1_KEY = "mimic.backup.v1";
 export const BACKUP_FORMAT = 2;
 
 export const HP_DRAG_FULL_SWIPE = 0.6;

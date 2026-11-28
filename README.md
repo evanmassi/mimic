@@ -22,8 +22,11 @@ Open it at **https://evanmassi.github.io/mimic/**
   ally or cure, with a preview of where each leaves you), switches like a Tortle's Shell Defense (a shell you tap to withdraw, with the +4 shown on your AC)
   that change your AC and speed, and Divine Smite buttons that spend a slot.
 - Short and long rests bring back what they should.
-- Backup, folded at the very bottom, saves your character, session and notes to one small file (the share sheet on
-  a phone, a download on a computer) and loads one back after showing you what it would replace.
+- Keeps more than one character. Tap the name at the top to switch, start a new one, or swipe one left to delete it.
+  Each keeps its own sheet, session and notes.
+- Backup, folded at the very bottom, saves the character you're playing, with its session and notes, to one small
+  file (the share sheet on a phone, a download on a computer). Loading a file replaces that character after showing
+  you what changes, or adds it as a new character if it isn't on your phone.
 - Undo, at the top, takes back the last few changes that are hard to redo by hand: damage, healing, a Smite,
   a rest. Taps you can simply tap again, like conditions and orbs, don't need it.
 - Has a spellbook of nearly 2,000 openly licensed spells (both SRDs plus third-party and homebrew books, each

@@ -43,6 +43,14 @@ are in `~/Pictures/DnD/Nawe_pg1-3.jpeg`. The app stays character-agnostic. Nawe 
   the PHB, Xanathar's, Tasha's) can't be bundled; those spells are typed in by the player. Searchable by name and
   text, filterable by level and class list, with swap/add/remove on the sheet.
 - **Name: Mimic.** It mimics the paper sheet. The icon is a toothy treasure chest.
+- **Features live in one library.** A character points at library features (with any of its own edits), so app
+  improvements reach saved characters. The library will be preloaded with openly licensed class and race features
+  to pick from.
+- **Several characters per phone.** Tap the HUD name for the Characters drawer: tap to switch, swipe left to delete
+  (with a confirm), New character to add one. Nawe is the sample, one character among others. A backup holds one
+  character and comes back to the same slot.
+- **Nothing is pushed until the framework is ready:** the feature library, the roster, class data and spell lists,
+  and the new-character flow.
 
 ## Open questions from the paper sheet
 
@@ -60,7 +68,9 @@ are in `~/Pictures/DnD/Nawe_pg1-3.jpeg`. The app stays character-agnostic. Nawe 
 - **Spell polish:** prepared-spell limit, a Cast button that spends a slot and starts Concentrating, an index of
   closed-book spells (name, level, school, classes only) so every official spell is at least searchable.
 - **Backstory and appearance,** from page 2 of the sheet.
-- **Backup export and import,** like Overload's.
-- **A new-character flow,** since the app is meant to work for any character.
-- **Test on a real phone:** the drag feel, HUD height and touch targets.
-- **When Evan says so:** `git init`, a GitHub repo and GitHub Pages.
+- **Class data:** hit die, saves, slot progression and class spell lists, so a new character's sheet mostly fills
+  itself in.
+- **A new-character flow,** picking class, race and features from the library. It replaces the sample copy that New
+  character makes for now.
+- **Duplicate a character,** beside Delete in the swipe.
+- **Test on a real phone:** the drag feel, HUD height, touch targets and the swipe.

@@ -11,6 +11,7 @@ import {actionButton} from "./controls.js";
 import {makeHpBar} from "./hpBar.js";
 import {slotDots} from "./spells.js";
 import {openRestDrawer} from "./drawers/restDrawer.js";
+import {openRosterDrawer} from "./drawers/rosterDrawer.js";
 import {conditionTag, makeConditionTray} from "./conditionTray.js";
 import {makeHpTray} from "./hpTray.js";
 import {rollUp} from "./scroll.js";
@@ -45,6 +46,13 @@ function tools(){
   return holder;
 }
 
+function nameButton(name){
+  const button = el("button", "hud-name", name);
+  button.type = "button";
+  button.addEventListener("click", openRosterDrawer);
+  return button;
+}
+
 function topRow(){
   const {character, play} = state;
   const row = el("div", "hud-top");
@@ -54,7 +62,7 @@ function topRow(){
   if(shown.ac !== null && ac !== shown.ac) acShield.classList.add("slam");
   shown.ac = ac;
   row.append(
-    el("div", "hud-name", character.name),
+    nameButton(character.name),
     acShield,
     badge("hud-speed", moves, "speed", moves !== character.speed),
     tools());

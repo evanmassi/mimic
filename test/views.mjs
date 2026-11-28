@@ -4,7 +4,9 @@ import {section, check, equal, report} from "./checks.mjs";
 const els = installDom();
 installStorage();
 
-const {state, hydrate, changes} = await import("../src/store/state.js");
+const {state, changes} = await import("../src/store/state.js");
+const {hydrate, addSampleCharacter} = await import("../src/store/roster.js");
+const {setField} = await import("../src/store/character.js");
 const {render} = await import("../src/views/app.js");
 const {mountDrawer} = await import("../src/views/drawers/drawer.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
@@ -216,12 +218,56 @@ section("Backup sits folded at the bottom");
   box().find("backup-toggle")[0].fire("click");
   equal("a tap unfolds Save and Load", box().find("backup-actions")[0].children.map(button => button.textContent), ["Save a backup", "Load a backup"]);
   openBackupDrawer(null);
-  check("a stray file is turned away without changes", drawerOpen() && els.drawerbody.find("backup-warn")[0].textContent.startsWith("This file isn't a Mimic backup"));
-  openBackupDrawer({savedAt: "2026-11-20T18:00:00.000Z", character: {...state.character, level: 11}, play: state.play, notes: state.notes});
-  equal("a real one shows who's here and who's in the file", els.drawerbody.find("backup-meta").map(meta => meta.textContent), ["Paladin 10 · on this phone now", "Paladin 11 · backup from Nov 20, 2026"]);
+  check("a stray file is turned away without changes", drawerOpen() && els.drawerbody.find("drawer-warn")[0].textContent.startsWith("This file isn't a Mimic backup"));
+  const backup = {savedAt: "2026-11-20T18:00:00.000Z", characterId: state.roster.activeId, character: {...state.character, level: 11}, play: state.play, notes: state.notes};
+  openBackupDrawer(backup);
+  equal("one of your characters shows who's here and who's in the file", els.drawerbody.find("character-card-meta").map(meta => meta.textContent), ["Paladin 10 · on this phone now", "Paladin 11 · backup from Nov 20, 2026"]);
   tap(els.drawerbody, "Replace with the backup");
-  equal("replacing loads it", state.character.level, 11);
+  equal("replacing loads it in place", [state.character.level, state.roster.ids.length], [11, 1]);
+  openBackupDrawer({...backup, characterId: null});
+  equal("anyone else is offered as a new character, with nothing to replace", [els.drawerbody.find("character-card").length, els.drawerbody.find("drawer-warn").length], [1, 0]);
+  tap(els.drawerbody, "Add to your characters");
+  equal("adding puts them on the roster", state.roster.ids.length, 2);
   state.isBackupOpen = false;
+}
+
+section("Characters open from the name");
+{
+  fresh();
+  const rows = () => els.drawerbody.find("swipe");
+  const nameOf = row => row.find("pick-name")[0].textContent;
+  els.hud.find("hud-name")[0].fire("click");
+  equal("tapping the name lists your one character, marked as playing, with no swipe hint", [drawerOpen(), els.drawertitle.textContent, rows().map(nameOf),
+    els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("roster-hint").length], [true, "Characters", ["Nawe Ironshell"], ["Playing"], 0]);
+  setField("name", "Brindle Ashfoot");
+  tap(els.drawerbody, "New character");
+  equal("New character adds the sample and plays it", [drawerOpen(), hudText("hud-name"), state.roster.ids.length], [false, "Nawe Ironshell", 2]);
+  els.hud.find("hud-name")[0].fire("click");
+  equal("both are listed, with the swipe hint", [rows().map(nameOf), els.drawerbody.find("roster-hint").length], [["Brindle Ashfoot", "Nawe Ironshell"], 1]);
+  const brindle = rows()[0];
+  brindle.fire("pointerdown", {clientX: 300, clientY: 10, pointerId: 1});
+  brindle.fire("pointermove", {clientX: 290, clientY: 40, pointerId: 1});
+  brindle.fire("pointerup", {clientX: 290, clientY: 40, pointerId: 1});
+  equal("a mostly vertical drag is a scroll, not a swipe", brindle.dataset.open, "off");
+  brindle.fire("pointerdown", {clientX: 300, clientY: 10, pointerId: 1});
+  brindle.fire("pointermove", {clientX: 230, clientY: 14, pointerId: 1});
+  brindle.fire("pointerup", {clientX: 230, clientY: 14, pointerId: 1});
+  brindle.find("pick")[0].fire("click");
+  equal("swiping left opens the row, and the click that ends the swipe doesn't switch", [brindle.dataset.open, hudText("hud-name")], ["on", "Nawe Ironshell"]);
+  brindle.find("pick")[0].fire("click");
+  equal("tapping an open row closes it", [brindle.dataset.open, hudText("hud-name")], ["off", "Nawe Ironshell"]);
+  brindle.find("pick")[0].fire("click");
+  equal("tapping a closed row switches to that character", [drawerOpen(), hudText("hud-name")], [false, "Brindle Ashfoot"]);
+  els.hud.find("hud-name")[0].fire("click");
+  tap(rows()[1], "Delete");
+  equal("Delete asks first, saying what goes", [els.drawertitle.textContent, els.drawerbody.find("character-card-name")[0].textContent,
+    els.drawerbody.find("character-card-meta")[0].textContent], ["Delete a character", "Nawe Ironshell", "Paladin 10 · never backed up"]);
+  tap(els.drawerbody, "Keep");
+  equal("Keep goes back to the list untouched", [els.drawertitle.textContent, rows().length], ["Characters", 2]);
+  tap(rows()[1], "Delete");
+  tap(els.drawerbody, "Delete for good");
+  equal("deleting returns to a shorter list", [els.drawertitle.textContent, rows().map(nameOf), state.roster.ids.length], ["Characters", ["Brindle Ashfoot"], 1]);
+  equal("a lone character has nothing behind it to swipe to", rows()[0].find("swipe-actions")[0].children.length, 0);
 }
 
 section("Chapter tabs in the HUD");

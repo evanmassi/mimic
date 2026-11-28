@@ -1,4 +1,5 @@
-import {changes, hydrate} from "./store/state.js";
+import {changes} from "./store/state.js";
+import {hydrate} from "./store/roster.js";
 import {render} from "./views/app.js";
 import {mountDrawer} from "./views/drawers/drawer.js";
 import {byId} from "./views/dom.js";

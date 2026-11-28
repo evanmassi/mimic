@@ -1,4 +1,5 @@
-import {CHARACTER_KEY, CHARACTER_V1_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY} from "../data/constants.js";
+import {ROSTER_KEY, CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY,
+  CHARACTER_V1_KEY, PLAY_V1_KEY, NOTES_V1_KEY, BACKUP_V1_KEY} from "../data/constants.js";
 import {formulaValue} from "../rules/sheet.js";
 import {featuresOf, upgradedFromV1} from "../rules/features.js";
 
@@ -13,13 +14,17 @@ function writeJson(key, value){
   try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){}
 }
 
-export function loadCharacter(){
-  const saved = readJson(CHARACTER_KEY);
-  if(saved) return saved;
-  const old = readJson(CHARACTER_V1_KEY);
-  return old ? upgradedFromV1(old) : null;
+function removeKey(key){
+  try{ localStorage.removeItem(key); }catch(e){}
 }
-export const saveCharacter = character => writeJson(CHARACTER_KEY, character);
+
+const keyOf = (key, id) => `${key}.${id}`;
+
+export const loadRoster = () => readJson(ROSTER_KEY);
+export const saveRoster = roster => writeJson(ROSTER_KEY, roster);
+
+export const loadCharacter = id => readJson(keyOf(CHARACTER_KEY, id));
+export const saveCharacter = (id, character) => writeJson(keyOf(CHARACTER_KEY, id), character);
 
 const countToIndexes = spent => Array.isArray(spent) ? spent : Array.from({length: spent}, (_, index) => index);
 
@@ -30,17 +35,25 @@ function usesToIndexes(character, id, spent){
   return Array.from({length: spent}, (_, at) => max - 1 - at);
 }
 
-export function loadPlay(character){
-  const play = readJson(PLAY_KEY);
+export function loadPlay(id, character){
+  const play = readJson(keyOf(PLAY_KEY, id));
   if(!play) return null;
   return {...play,
     slotsSpent: Object.fromEntries(Object.entries(play.slotsSpent).map(([level, spent]) => [level, countToIndexes(spent)])),
-    spent: Object.fromEntries(Object.entries(play.spent).map(([id, spent]) => [id, usesToIndexes(character, id, spent)]))};
+    spent: Object.fromEntries(Object.entries(play.spent).map(([feature, spent]) => [feature, usesToIndexes(character, feature, spent)]))};
 }
-export const savePlay = play => writeJson(PLAY_KEY, play);
+export const savePlay = (id, play) => writeJson(keyOf(PLAY_KEY, id), play);
 
-export const loadNotes = () => readJson(NOTES_KEY);
-export const saveNotes = notes => writeJson(NOTES_KEY, notes);
+export const loadNotes = id => readJson(keyOf(NOTES_KEY, id));
+export const saveNotes = (id, notes) => writeJson(keyOf(NOTES_KEY, id), notes);
 
-export const loadLastBackup = () => readJson(BACKUP_KEY);
-export const saveLastBackup = savedAt => writeJson(BACKUP_KEY, savedAt);
+export const loadLastBackup = id => readJson(keyOf(BACKUP_KEY, id));
+export const saveLastBackup = (id, savedAt) => writeJson(keyOf(BACKUP_KEY, id), savedAt);
+
+export const eraseCharacter = id => [CHARACTER_KEY, PLAY_KEY, NOTES_KEY, BACKUP_KEY].forEach(key => removeKey(keyOf(key, id)));
+
+export function loadV1Save(){
+  const [character, play, notes, lastBackup] = [CHARACTER_V1_KEY, PLAY_V1_KEY, NOTES_V1_KEY, BACKUP_V1_KEY].map(readJson);
+  if(!character && !play && !notes) return null;
+  return {character: character && upgradedFromV1(character), play, notes, lastBackup};
+}
