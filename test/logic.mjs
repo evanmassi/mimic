@@ -11,6 +11,10 @@ const {SRD_FEATURES} = await import("../src/data/srdFeatures.js");
 const {SRD_FEATURE_EXTRAS, MIMIC_FEATURES} = await import("../src/data/features.js");
 const {featuresOf} = await import("../src/rules/features.js");
 const sheet = await import("../src/rules/sheet.js");
+const classes = await import("../src/rules/classes.js");
+const races = await import("../src/rules/races.js");
+const {SRD_CLASSES} = await import("../src/data/srdClasses.js");
+const {SRD_RACES} = await import("../src/data/srdRaces.js");
 const play = await import("../src/rules/play.js");
 const {signed} = await import("../src/rules/format.js");
 const {state} = await import("../src/store/state.js");
@@ -73,8 +77,8 @@ section("Derived values follow the scores");
   c.scores.cha = 18;
   equal("raising CHA raises CHA save, spell DC and divine sense", [sheet.saveBonus(c, "cha"), sheet.spellSaveDc(c),
     sheet.formulaValue(c, featuresOf(c).find(one => one.id === DIVINE_SENSE).tracker.max)], [8, 16, 5]);
-  c.level = 13;
-  equal("leveling to 13 raises proficiency everywhere", [sheet.proficiencyBonus(c.level), sheet.skillBonus(c, skill("athletics"))], [5, 10]);
+  const higher = classes.withLevel(c, 13);
+  equal("leveling to 13 raises proficiency everywhere", [sheet.proficiencyBonus(classes.characterLevel(higher)), sheet.skillBonus(higher, skill("athletics"))], [5, 10]);
 }
 
 section("Toggles, conditions and exhaustion");
@@ -153,9 +157,9 @@ section("Backups");
   const bare = backupRules.readBackup(JSON.stringify({app: "mimic", format: 1, character: read.character}));
   equal("a backup without a session or id starts a fresh session and has no id", [bare.play.hp, bare.characterId], [106, null]);
   playStore.takeDamage(5);
-  backupStore.restoreBackup({...read, character: {...read.character, level: 11}});
-  equal("restoring a character on the roster replaces it and clears undo", [state.roster.ids.length, state.character.level, state.play.hp, state.history.length], [1, 11, 76, 0]);
-  equal("and it sticks after a reload", [stored(CHARACTER_KEY).level, stored(PLAY_KEY).hp], [11, 76]);
+  backupStore.restoreBackup({...read, character: classes.withLevel(read.character, 11)});
+  equal("restoring a character on the roster replaces it and clears undo", [state.roster.ids.length, classes.characterLevel(state.character), state.play.hp, state.history.length], [1, 11, 76, 0]);
+  equal("and it sticks after a reload", [classes.characterLevel(stored(CHARACTER_KEY)), stored(PLAY_KEY).hp], [11, 76]);
   backupStore.markBackupSaved(savedAt);
   hydrate();
   equal("the last backup time is remembered for that character", [state.lastBackup, stored(BACKUP_KEY)], [savedAt, savedAt]);
@@ -279,6 +283,45 @@ section("The roster");
   equal("the only character can't be deleted", [state.roster.ids, state.character.name], [[first], "Brindle Ashfoot"]);
 }
 
+section("Classes and races");
+{
+  const c = nawe();
+  equal("Nawe is an SRD Paladin with her own oath and race", [classes.characterClass(c), classes.subclassName(c), races.raceName(c), classes.srdClassId(c), races.srdRaceId(c)],
+    ["Paladin", "Oath of the Ancients", "Tortle", "srd_paladin", null]);
+  equal("her level, hit die, slots and speed match the paper sheet", [classes.characterLevel(c), classes.hitDie(c), classes.slotTotals(c), races.baseSpeed(c)],
+    [10, 10, {1: 4, 2: 3, 3: 2}, 30]);
+  equal("the roster line reads race, class, level and subclass", classes.classLine(c), "Tortle Paladin 10 · Oath of the Ancients");
+  equal("slots follow the class table as she levels", [classes.slotTotals(classes.withLevel(c, 1)), classes.slotTotals(classes.withLevel(c, 17))],
+    [{}, {1: 4, 2: 3, 3: 3, 4: 3, 5: 1}]);
+  const wizard = classes.withSrdClass(c, "srd_wizard");
+  equal("a new SRD class brings its hit die and slots, keeps her own subclass and set saves", [classes.hitDie(wizard), classes.slotTotals(wizard)[5], classes.subclassName(wizard), wizard.saveProficiencies],
+    [6, 2, "Oath of the Ancients", ["wis", "cha"]]);
+  equal("with no saves set, the class fills them in", classes.withSrdClass({...c, saveProficiencies: []}, "srd_rogue").saveProficiencies, ["dex", "int"]);
+  const devoted = classes.withSrdSubclass(c, "srd_oath-of-devotion");
+  equal("an SRD subclass is named by the SRD and dropped by a class it doesn't belong to",
+    [classes.subclassName(devoted), classes.subclassName(classes.withSrdClass(devoted, "srd_fighter")), classes.srdSubclassesOf(c).map(([id]) => id)],
+    ["Oath of Devotion", null, ["srd_oath-of-devotion"]]);
+  const own = classes.withOwnClass(devoted, "Blood Hunter");
+  equal("an own class starts from what the SRD class gave", [classes.characterClass(own), classes.hitDie(own), classes.slotTotals(own), classes.subclassName(own), classes.srdClassId(own)],
+    ["Blood Hunter", 10, {1: 4, 2: 3, 3: 2}, "Oath of Devotion", null]);
+  equal("then its hit die and slots are typed", [classes.hitDie(classes.withHitDie(own, 8)), classes.slotTotals(classes.withSlotTotal(own, 4, 1))[4]], [8, 1]);
+  const dwarf = races.withSrdRace(c, "srd_hill-dwarf");
+  equal("an SRD race brings its name and speed", [races.raceName(dwarf), races.baseSpeed(dwarf), sheet.speed(dwarf, play.newPlay(dwarf))], ["Hill Dwarf", 25, 25]);
+  const ownRace = races.withOwnRace(dwarf, "Tortle");
+  equal("an own race keeps the speed it had until it's typed", [races.raceName(ownRace), races.baseSpeed(ownRace), races.baseSpeed(races.withSpeed(ownRace, 35))], ["Tortle", 25, 35]);
+  equal("the SRD has twelve classes with hit dice, saves and twenty levels of slots",
+    [Object.keys(SRD_CLASSES).length, Object.values(SRD_CLASSES).every(one => one.hitDie && one.saves.length === 2 && one.slots.length === 20)], [12, true]);
+  equal("warlocks get pact slots, all at one level", [SRD_CLASSES.srd_warlock.casting, SRD_CLASSES.srd_warlock.slots[10]], ["pact", {5: 3}]);
+  equal("races you can pick are the ones without subraces", Object.values(SRD_RACES).map(race => race.name).sort(),
+    ["Dragonborn", "Half-Elf", "Half-Orc", "High Elf", "Hill Dwarf", "Human", "Lightfoot Halfling", "Rock Gnome", "Tiefling"]);
+  fresh();
+  characterStore.chooseClass("srd_wizard");
+  equal("choosing a class from the store saves and redraws it", [classes.characterClass(state.character), classes.characterClass(stored(CHARACTER_KEY))], ["Wizard", "Wizard"]);
+  playStore.toggleSlot(5, 0);
+  characterStore.setLevel(3);
+  equal("dropping levels trims spent slots the class no longer has", state.play.slotsSpent[5], []);
+}
+
 section("Undo and concentration");
 {
   const c = nawe();
@@ -341,7 +384,7 @@ section("Store edits");
   equal("lowering max HP trims current HP", state.play.hp, 80);
   fresh();
   playStore.setHitDiceSpent(10);
-  characterStore.setField("level", 6);
+  characterStore.setLevel(6);
   equal("lowering level trims spent hit dice", state.play.hitDiceSpent, 6);
   fresh();
   playStore.takeDamage(40);
@@ -411,7 +454,7 @@ section("Spell text formatting");
   equal("list items", blocks[1].items.map(item => item[0].text), ["one", "two"]);
   equal("table drops the separator row", blocks[2].rows.map(row => row.map(cell => cell[0].text)), [["d4", "Effect"], ["1", "Fire"]]);
   equal("level labels", [0, 1, 2, 3, 4, 9].map(levelLabel), ["Cantrip", "1st level", "2nd level", "3rd level", "4th level", "9th level"]);
-  equal("levels include cantrips and slotless spells", spellRules.spellLevels({slots: {1: 2, 2: 1}, spells: [{level: 0}, {level: 4}, {level: 1}]}), [0, 1, 2, 4]);
+  equal("levels include cantrips and slotless spells", spellRules.spellLevels({1: 2, 2: 1}, [{level: 0}, {level: 4}, {level: 1}]), [0, 1, 2, 4]);
 }
 
 section("Editing the spell list");
@@ -456,14 +499,15 @@ section("Edit-mode saves");
   equal("cycling an attack's ability", state.character.attacks[0].ability, "dex");
   characterStore.cycleAttackAbility(0);
   equal("and back", state.character.attacks[0].ability, "str");
+  characterStore.useOwnClass("Paladin");
   playStore.toggleSlot(3, 0);
   playStore.toggleSlot(3, 1);
   characterStore.setSlotTotal(3, 1);
-  equal("lowering slots trims what's spent", state.play.slotsSpent[3], [0]);
+  equal("lowering an own class's slots trims what's spent", state.play.slotsSpent[3], [0]);
   characterStore.setSlotTotal(3, 0);
-  equal("zero slots removes the level", [3 in state.character.spellcasting.slots, state.play.slotsSpent[3]], [false, []]);
+  equal("zero slots removes the level", [3 in classes.slotTotals(state.character), state.play.slotsSpent[3]], [false, []]);
   characterStore.setSlotTotal(4, 1);
-  equal("a new slot level", state.character.spellcasting.slots[4], 1);
+  equal("a new slot level", classes.slotTotals(state.character)[4], 1);
 }
 
 process.exit(report() ? 0 : 1);

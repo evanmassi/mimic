@@ -1,10 +1,8 @@
 export const SAMPLE_CHARACTER = {
   name: "Nawe Ironshell",
   playerName: "Evan",
-  className: "Paladin",
-  subclass: "Oath of the Ancients",
-  level: 10,
-  race: "Tortle",
+  classes: [{classId: "srd_paladin", name: null, subclassId: null, subclass: "Oath of the Ancients", level: 10, hitDie: null, slots: null}],
+  race: {raceId: null, name: "Tortle", speed: 30},
   background: "Outlander",
   alignment: "Neutral Good",
   scores: {str: 20, dex: 10, con: 19, int: 8, wis: 12, cha: 16},
@@ -12,9 +10,7 @@ export const SAMPLE_CHARACTER = {
   skillProficiencies: ["athletics", "insight", "intimidation", "perception", "survival"],
   skillAbilities: {religion: "wis"},
   armorClass: 19,
-  speed: 30,
   maxHp: 106,
-  hitDie: 10,
   attacks: [
     {name: "Trident +1", ability: "str", magicBonus: 1, damageDice: "1d6", damageBonus: 2, damageType: "P"},
     {name: "Mace", ability: "str", magicBonus: 0, damageDice: "1d6", damageBonus: 2, damageType: "B"},
@@ -23,7 +19,6 @@ export const SAMPLE_CHARACTER = {
   ],
   spellcasting: {
     ability: "cha",
-    slots: {1: 4, 2: 3, 3: 2},
     spells: [
       {id: null, name: "Compelled Duel", level: 1, isAlwaysPrepared: false, text: ""},
       {id: "srd-2024_ensnaring-strike", name: "Ensnaring Strike", level: 1, isAlwaysPrepared: true, text: ""},

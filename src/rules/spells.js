@@ -20,7 +20,7 @@ export const findSpell = (library, entry) =>
 
 export const spellEntry = ({id, name, level}) => ({id, name, level, isAlwaysPrepared: false, text: ""});
 
-export function spellLevels(casting){
-  const levels = Object.keys(casting.slots).map(Number).concat(casting.spells.map(spell => spell.level));
+export function spellLevels(slots, spells){
+  const levels = Object.keys(slots).map(Number).concat(spells.map(spell => spell.level));
   return [...new Set(levels)].sort((a, b) => a - b);
 }

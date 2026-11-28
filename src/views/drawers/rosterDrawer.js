@@ -1,13 +1,11 @@
 import {state} from "../../store/state.js";
 import {listCharacters, switchCharacter, addSampleCharacter, deleteCharacter} from "../../store/roster.js";
 import {shortDate} from "../../rules/format.js";
+import {classLine} from "../../rules/classes.js";
 import {makeSwipeRow} from "../../ui/swipe.js";
 import {el} from "../dom.js";
 import {actionButton, characterCard} from "../controls.js";
 import {openDrawer, closeDrawer} from "./drawer.js";
-
-const classLine = character =>
-  `${character.race} ${character.className} ${character.level}` + (character.subclass ? ` · ${character.subclass}` : "");
 
 function rosterPick(id, character){
   const isPlaying = id === state.roster.activeId;
@@ -42,13 +40,13 @@ export function openRosterDrawer(){
   const body = openDrawer("Characters");
   const entries = listCharacters();
   const canDelete = entries.length > 1;
-  const list = el("div", "roster");
+  const list = el("div", "pick-list roster");
   entries.forEach(entry => {
     const actions = canDelete ? [actionButton("Delete", {tone: "blood"}, () => confirmDelete(entry))] : [];
     list.appendChild(makeSwipeRow(rosterPick(entry.id, entry.character), actions, () => choose(entry.id)));
   });
   body.appendChild(list);
-  if(canDelete) body.appendChild(el("p", "roster-hint", "Swipe a character left for more."));
+  if(canDelete) body.appendChild(el("p", "drawer-hint", "Swipe a character left for more."));
   const create = el("div", "drawer-actions");
   create.appendChild(actionButton("New character", {}, () => {
     addSampleCharacter();

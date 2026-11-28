@@ -14,6 +14,8 @@ Open it at **https://evanmassi.github.io/mimic/**
 - Chapter tabs under the HUD (Stats, Skills, Attacks, Spells, Features, Gear, Notes) jump around the long sheet and
   underline where you are.
 - Works out modifiers, saves, skills, passive perception, attack bonuses and spell DC from your scores and level.
+  Pick your class and race from the SRD and your hit die, spell slots and speed follow; for anything else, choose
+  Other and type them in.
 - Things that change every session are always one tap: coins, equipment, languages, attacks, spells, max HP.
   Things that only change on level-up (scores, proficiencies, class details) sit behind the Edit quill so a stray
   tap can't change them.
@@ -47,7 +49,7 @@ erases it.
 ## Credits
 
 Fonts are Solbera's 5e fan fonts, licensed CC BY-SA 4.0. See `fonts/LICENSE`. Spell text is Open Game Content and
-Creative Commons material gathered by Open5e; sources and licenses are in `docs/spell-licenses.md`. Class, subclass
-and race features come from the System Reference Document 5.1 by Wizards of the Coast, licensed CC BY 4.0; see
-`docs/feature-licenses.md`. Mimic isn't
+Creative Commons material gathered by Open5e; sources and licenses are in `docs/spell-licenses.md`. Classes, subclasses,
+races and their features come from the System Reference Document 5.1 by Wizards of the Coast, licensed CC BY 4.0; see
+`docs/srd-licenses.md`. Mimic isn't
 affiliated with Wizards of the Coast.

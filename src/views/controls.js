@@ -1,4 +1,5 @@
 import {ROLL_LABEL} from "../data/constants.js";
+import {characterLevel, characterClass} from "../rules/classes.js";
 import {makeButton} from "../ui/button.js";
 import {makeField} from "../ui/field.js";
 import {el} from "./dom.js";
@@ -56,7 +57,7 @@ export function actionButton(label, options, onPress){
 export function characterCard(character, note){
   const card = el("div", "character-card");
   card.append(el("b", "character-card-name", character.name),
-    el("span", "character-card-meta", `${character.className} ${character.level} · ${note}`));
+    el("span", "character-card-meta", `${characterClass(character)} ${characterLevel(character)} · ${note}`));
   return card;
 }
 

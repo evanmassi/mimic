@@ -4,6 +4,7 @@ import {toggleSlot} from "../store/play.js";
 import {setSlotTotal} from "../store/character.js";
 import {spellSaveDc, spellAttack, rollMark} from "../rules/sheet.js";
 import {spellLevels} from "../rules/spells.js";
+import {characterLevel, characterClass, slotTotals, srdClassId} from "../rules/classes.js";
 import {signed} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -14,7 +15,7 @@ import {openSpellSearch} from "./drawers/spellSearchDrawer.js";
 
 export function slotDots(level){
   const spent = state.play.slotsSpent[level] || [];
-  const ready = Array.from({length: state.character.spellcasting.slots[level]}, (_, index) => !spent.includes(index));
+  const ready = Array.from({length: slotTotals(state.character)[level]}, (_, index) => !spent.includes(index));
   const row = makeToggleDots(ready, index => toggleSlot(level, index), "mana");
   row.style.setProperty("--shade", level);
   return row;
@@ -27,14 +28,14 @@ function spellButton(spell, index){
   return button;
 }
 
-function slotTotals(casting){
-  const levels = Object.keys(casting.slots).map(Number);
+function slotTotalFields(slots){
+  const levels = Object.keys(slots).map(Number);
   const next = Math.min(MAX_SPELL_LEVEL, Math.max(0, ...levels) + 1);
   const row = el("div", "slot-totals");
   [...new Set(levels.concat(next))].forEach(level => {
     const box = el("label", "slot-total");
     box.append(el("span", "spell-hex", String(level)),
-      editableField("number", casting.slots[level] || 0, total => setSlotTotal(level, Math.max(0, total)), `Level ${level} slots`));
+      editableField("number", slots[level] || 0, total => setSlotTotal(level, Math.max(0, total)), `Level ${level} slots`));
     row.appendChild(box);
   });
   return row;
@@ -51,11 +52,13 @@ export function renderSpells(main){
   if(roll) attack.appendChild(diceMark(roll));
   head.append(statBox("spell-stat", casting.ability.toUpperCase(), "Ability"), statBox("spell-stat", spellSaveDc(character), "Save DC"), attack);
   box.appendChild(head);
-  if(state.isEditing) box.append(el("span", "stat-label", "Slots per level"), slotTotals(casting));
-  spellLevels(casting).forEach(level => {
+  const slots = slotTotals(character);
+  if(state.isEditing && srdClassId(character)) box.append(el("span", "stat-label", `Slots per level · from ${characterClass(character)} ${characterLevel(character)}`));
+  else if(state.isEditing) box.append(el("span", "stat-label", "Slots per level"), slotTotalFields(slots));
+  spellLevels(slots, casting.spells).forEach(level => {
     const row = el("div", "spell-level");
     row.appendChild(el("span", "spell-hex", level === 0 ? "C" : String(level)));
-    if(casting.slots[level]) row.appendChild(slotDots(level));
+    if(slots[level]) row.appendChild(slotDots(level));
     const names = el("div", "spell-names");
     casting.spells.forEach((spell, index) => { if(spell.level === level) names.appendChild(spellButton(spell, index)); });
     box.append(row, names);

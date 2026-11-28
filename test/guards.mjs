@@ -71,6 +71,10 @@ equal("only storage.js touches localStorage",
   modules.filter(file => file !== "src/store/storage.js" && /localStorage/.test(sourceOf(file))), []);
 equal("only rules/features.js reads a character's raw features",
   modules.filter(file => file !== "src/rules/features.js" && /\.features\b/.test(sourceOf(file))), []);
+equal("only rules/classes.js reads a character's raw classes",
+  modules.filter(file => file !== "src/rules/classes.js" && /character\)?\.classes\b/.test(sourceOf(file))), []);
+equal("only rules/races.js reads a character's raw race",
+  modules.filter(file => file !== "src/rules/races.js" && /character\)?\.race\b/.test(sourceOf(file))), []);
 
 section("Rendered classes");
 const css = filesUnder(at("src"), ".css").map(read).join("\n");

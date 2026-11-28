@@ -4,6 +4,7 @@ import {toggleUse, spendPool, restorePool, toggleActive, spendSlot} from "../sto
 import {formulaValue, slotDice, slotsLeft, hpMax} from "../rules/sheet.js";
 import {healed, poolDrag} from "../rules/play.js";
 import {featuresOf} from "../rules/features.js";
+import {slotTotals} from "../rules/classes.js";
 import {signed} from "../rules/format.js";
 import {makeToggleDots} from "../ui/dots.js";
 import {makeFrame} from "../ui/frame.js";
@@ -149,7 +150,7 @@ function toggleTracker(feature){
 
 function slotSpendTracker(feature){
   const row = el("div", "tracker");
-  Object.keys(state.character.spellcasting.slots).forEach(level => {
+  Object.keys(slotTotals(state.character)).forEach(level => {
     const button = actionButton(`Lv ${level} · ${slotDice(feature.tracker, Number(level))}`, {tone: "radiant"}, () => {
       spawnFx("holy", button.getBoundingClientRect(), {tone: "radiant"});
       playSlotSpent(level, spendSlot(level));

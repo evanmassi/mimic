@@ -49,6 +49,9 @@ are in `~/Pictures/DnD/Nawe_pg1-3.jpeg`. The app stays character-agnostic. Nawe 
 - **Several characters per phone.** Tap the HUD name for the Characters drawer: tap to switch, swipe left to delete
   (with a confirm), New character to add one. Nawe is the sample, one character among others. A backup holds one
   character and comes back to the same slot.
+- **Class and race come from the SRD or are your own.** Pick an SRD class and race and the hit die, spell slots and
+  speed follow from them and your level; choose Other to type a name and set those yourself. One class per character
+  for now, stored so multiclassing can be added later.
 - **Nothing is pushed until the framework is ready:** the feature library, the roster, class data and spell lists,
   and the new-character flow.
 
@@ -68,8 +71,7 @@ are in `~/Pictures/DnD/Nawe_pg1-3.jpeg`. The app stays character-agnostic. Nawe 
 - **Spell polish:** prepared-spell limit, a Cast button that spends a slot and starts Concentrating, an index of
   closed-book spells (name, level, school, classes only) so every official spell is at least searchable.
 - **Backstory and appearance,** from page 2 of the sheet.
-- **Class data:** hit die, saves, slot progression and class spell lists, so a new character's sheet mostly fills
-  itself in.
+- **Multiclassing,** once the single-class sheet is settled.
 - **A new-character flow,** picking class, race and features from the library. It replaces the sample copy that New
   character makes for now.
 - **Duplicate a character,** beside Delete in the swipe.

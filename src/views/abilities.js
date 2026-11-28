@@ -4,6 +4,7 @@ import {state} from "../store/state.js";
 import {setScore} from "../store/character.js";
 import {toggleInspiration} from "../store/play.js";
 import {modifier, proficiencyBonus} from "../rules/sheet.js";
+import {characterLevel} from "../rules/classes.js";
 import {signed} from "../rules/format.js";
 import {el} from "./dom.js";
 import {pill, editableField} from "./controls.js";
@@ -28,6 +29,6 @@ export function renderAbilities(main){
   const pills = el("section", "pills");
   pills.append(
     pill(state.play.inspiration ? "★" : "", "Inspiration", toggleInspiration),
-    pill(signed(proficiencyBonus(state.character.level)), "Proficiency bonus"));
+    pill(signed(proficiencyBonus(characterLevel(state.character))), "Proficiency bonus"));
   main.append(grid, pills);
 }

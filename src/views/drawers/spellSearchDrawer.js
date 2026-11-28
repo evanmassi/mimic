@@ -3,6 +3,7 @@ import {state} from "../../store/state.js";
 import {loadSpellLibrary} from "../../store/spellLibrary.js";
 import {addSpell, replaceSpell} from "../../store/character.js";
 import {searchSpells} from "../../rules/spells.js";
+import {characterClass} from "../../rules/classes.js";
 import {makeField} from "../../ui/field.js";
 import {el} from "../dom.js";
 import {actionButton} from "../controls.js";
@@ -11,7 +12,7 @@ import {openDrawer, closeDrawer} from "./drawer.js";
 
 const filters = {query: "", level: null, isClassOnly: true};
 
-const ownClass = () => state.character.className.toLowerCase();
+const ownClass = () => characterClass(state.character).toLowerCase();
 
 function choose(spell, replaceIndex){
   if(replaceIndex === null) addSpell(spell);
@@ -75,7 +76,7 @@ function showSearch(body, library, replaceIndex){
     levels.appendChild(actionButton(level === 0 ? "C" : String(level), {chosen: filters.level === level}, refilter({level}))));
   const classes = el("div", "chip-row");
   classes.append(
-    actionButton(state.character.className + " list", {chosen: filters.isClassOnly}, refilter({isClassOnly: true})),
+    actionButton(characterClass(state.character) + " list", {chosen: filters.isClassOnly}, refilter({isClassOnly: true})),
     actionButton("Every class", {chosen: !filters.isClassOnly}, refilter({isClassOnly: false})));
   body.append(makeField(input), levels, classes, results);
   paintResults(results, library, body, replaceIndex);

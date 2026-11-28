@@ -7,6 +7,7 @@ installStorage();
 const {state, changes} = await import("../src/store/state.js");
 const {hydrate, addSampleCharacter} = await import("../src/store/roster.js");
 const {setField} = await import("../src/store/character.js");
+const {withLevel, characterLevel} = await import("../src/rules/classes.js");
 const {render} = await import("../src/views/app.js");
 const {mountDrawer} = await import("../src/views/drawers/drawer.js");
 const {loadSpellLibrary} = await import("../src/store/spellLibrary.js");
@@ -32,6 +33,8 @@ const hudText = className => els.hud.find(className)[0].textContent;
 const settle = async () => { await loadSpellLibrary(); await new Promise(done => setTimeout(done, 0)); };
 const sheetSpells = () => els.main.find("spell");
 const pickNamed = name => els.drawerbody.find("pick").find(pick => pick.find("pick-name")[0].textContent === name);
+const chooserNamed = label => els.main.find("banner-field").find(box => box.find("stat-label")[0].textContent === label).find("chooser")[0];
+const bannerValue = label => els.main.find("banner-field").find(box => box.find("stat-label")[0].textContent.startsWith(label));
 
 function fresh(){
   localStorage.clear();
@@ -225,11 +228,11 @@ section("Backup sits folded at the bottom");
   equal("a tap unfolds Save and Load", box().find("backup-actions")[0].children.map(button => button.textContent), ["Save a backup", "Load a backup"]);
   openBackupDrawer(null);
   check("a stray file is turned away without changes", drawerOpen() && els.drawerbody.find("drawer-warn")[0].textContent.startsWith("This file isn't a Mimic backup"));
-  const backup = {savedAt: "2026-11-20T18:00:00.000Z", characterId: state.roster.activeId, character: {...state.character, level: 11}, play: state.play, notes: state.notes};
+  const backup = {savedAt: "2026-11-20T18:00:00.000Z", characterId: state.roster.activeId, character: withLevel(state.character, 11), play: state.play, notes: state.notes};
   openBackupDrawer(backup);
   equal("one of your characters shows who's here and who's in the file", els.drawerbody.find("character-card-meta").map(meta => meta.textContent), ["Paladin 10 · on this phone now", "Paladin 11 · backup from Nov 20, 2026"]);
   tap(els.drawerbody, "Replace with the backup");
-  equal("replacing loads it in place", [state.character.level, state.roster.ids.length], [11, 1]);
+  equal("replacing loads it in place", [characterLevel(state.character), state.roster.ids.length], [11, 1]);
   openBackupDrawer({...backup, characterId: null});
   equal("anyone else is offered as a new character, with nothing to replace", [els.drawerbody.find("character-card").length, els.drawerbody.find("drawer-warn").length], [1, 0]);
   tap(els.drawerbody, "Add to your characters");
@@ -244,12 +247,12 @@ section("Characters open from the name");
   const nameOf = row => row.find("pick-name")[0].textContent;
   els.hud.find("hud-name")[0].fire("click");
   equal("tapping the name lists your one character, marked as playing, with no swipe hint", [drawerOpen(), els.drawertitle.textContent, rows().map(nameOf),
-    els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("roster-hint").length], [true, "Characters", ["Nawe Ironshell"], ["Playing"], 0]);
+    els.drawerbody.find("toggle-stamp").map(stamp => stamp.textContent), els.drawerbody.find("drawer-hint").length], [true, "Characters", ["Nawe Ironshell"], ["Playing"], 0]);
   setField("name", "Brindle Ashfoot");
   tap(els.drawerbody, "New character");
   equal("New character adds the sample and plays it", [drawerOpen(), hudText("hud-name"), state.roster.ids.length], [false, "Nawe Ironshell", 2]);
   els.hud.find("hud-name")[0].fire("click");
-  equal("both are listed, with the swipe hint", [rows().map(nameOf), els.drawerbody.find("roster-hint").length], [["Brindle Ashfoot", "Nawe Ironshell"], 1]);
+  equal("both are listed, with the swipe hint", [rows().map(nameOf), els.drawerbody.find("drawer-hint").length], [["Brindle Ashfoot", "Nawe Ironshell"], 1]);
   const brindle = rows()[0];
   brindle.fire("pointerdown", {clientX: 300, clientY: 10, pointerId: 1});
   brindle.fire("pointermove", {clientX: 290, clientY: 40, pointerId: 1});
@@ -441,6 +444,15 @@ section("Edit mode");
   equal("bubbles toggle in edit mode", state.character.skillProficiencies.includes("athletics"), false);
   equal("tapping a button redraws with the new numbers", athletics().find("prof-value")[0].textContent, "+2");
 
+  const slotsLabel = () => els.main.find("stat-label").map(label => label.textContent).find(label => label.startsWith("Slots per level"));
+  equal("an SRD class's slots follow its table, with nothing to type", [slotsLabel(), els.main.find("slot-total").length], ["Slots per level · from Paladin 10", 0]);
+  chooserNamed("Class").fire("click");
+  pickNamed("Other…").fire("click");
+  const typed = els.drawerbody.find("field-input")[0];
+  typed.value = "Oathbound";
+  typed.fire("input");
+  tap(els.drawerbody, "Use this");
+  equal("an own class keeps the slots it had and lets you type them", [slotsLabel(), els.main.find("slot-total").length], ["Slots per level", 4]);
   const level4 = els.main.find("slot-total").find(box => box.find("spell-hex")[0].textContent === "4").find("field-input")[0];
   level4.value = "1";
   level4.fire("input");
@@ -449,6 +461,42 @@ section("Edit mode");
   equal("Done leaves edit mode", [els.main.dataset.editing, hudText("hud-name")], ["off", "Shelly"]);
   check("and the sheet shows plain text again", els.main.find("banner-name").length === 1);
   equal("a new slot level reaches the HUD", els.hud.find("hud-slot").length, 4);
+}
+
+section("Class and race pickers");
+{
+  fresh();
+  tap(els.hud, "Edit");
+  equal("in edit mode Class, Subclass and Race are pickers that say where they come from",
+    ["Class", "Subclass", "Race"].map(label => [chooserNamed(label).find("chooser-name")[0].textContent, chooserNamed(label).find("chooser-tag")[0].textContent]),
+    [["Paladin", "SRD ▸"], ["Oath of the Ancients", "your own ▸"], ["Tortle", "your own ▸"]]);
+  equal("an SRD class's hit die is locked and says why", bannerValue("Hit die").find("stat-label")[0].textContent, "Hit die · from Paladin");
+  chooserNamed("Class").fire("click");
+  equal("the class drawer lists the SRD classes, marks yours, and ends with Other",
+    [els.drawertitle.textContent, els.drawerbody.find("pick").length, pickNamed("Paladin").dataset.on, pickNamed("Wizard").find("pick-effect")[0].textContent],
+    ["Class", 13, "on", "d6 hit die · full caster"]);
+  pickNamed("Wizard").fire("click");
+  equal("picking one closes the drawer and fills in hit die and slots", [drawerOpen(), chooserNamed("Class").find("chooser-name")[0].textContent,
+    bannerValue("Hit die").find("stat-value")[0].textContent, els.hud.find("hud-slot").length], [false, "Wizard", "d6", 5]);
+  chooserNamed("Subclass").fire("click");
+  equal("the subclass drawer offers your class's SRD subclass", els.drawerbody.find("pick-name").map(name => name.textContent), ["School of Evocation", "Other…"]);
+  pickNamed("School of Evocation").fire("click");
+  chooserNamed("Race").fire("click");
+  pickNamed("Hill Dwarf").fire("click");
+  equal("an SRD race sets the speed, locked while editing", [hudText("hud-speed"), els.main.find("combat-box")[1].find("stat-label")[0].textContent], ["25speed", "Speed · from Hill Dwarf"]);
+  chooserNamed("Race").fire("click");
+  pickNamed("Other…").fire("click");
+  tap(els.drawerbody, "Back to the list");
+  equal("Back returns to the list", els.drawerbody.find("pick").length, 10);
+  pickNamed("Other…").fire("click");
+  const typed = els.drawerbody.find("field-input")[0];
+  typed.value = "Tortle";
+  typed.fire("input");
+  tap(els.drawerbody, "Use this");
+  equal("an own race keeps the speed and lets you type it", [chooserNamed("Race").find("chooser-tag")[0].textContent, els.main.find("combat-box")[1].find("field-input").length], ["your own ▸", 1]);
+  tap(els.hud, "Done editing");
+  equal("out of edit mode they read as plain text", ["Class", "Subclass", "Race", "Hit die"].map(label => bannerValue(label).find("stat-value")[0].textContent),
+    ["Wizard", "School of Evocation", "Tortle", "d6"]);
 }
 
 section("Whimsy");

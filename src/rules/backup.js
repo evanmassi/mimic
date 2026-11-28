@@ -1,6 +1,7 @@
 import {APP_VERSION, BACKUP_FORMAT} from "../data/constants.js";
 import {newPlay} from "./play.js";
 import {hasFeatureList} from "./features.js";
+import {hasClassList} from "./classes.js";
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 
@@ -14,7 +15,7 @@ export function readBackup(text){
   let data;
   try{ data = JSON.parse(text); }catch(e){ return null; }
   if(!isObject(data) || data.app !== "mimic" || !(data.format >= 1 && data.format <= BACKUP_FORMAT)) return null;
-  if(!isObject(data.character) || typeof data.character.name !== "string" || typeof data.character.level !== "number" ||
+  if(!isObject(data.character) || typeof data.character.name !== "string" || !hasClassList(data.character) ||
     !isObject(data.character.scores) || !hasFeatureList(data.character)) return null;
   const {character} = data;
   return {

@@ -3,6 +3,8 @@ import {EXHAUSTION} from "../data/conditions.js";
 import {state, toggleEditing, openConditionTray, openHpTray} from "../store/state.js";
 import {setDeathSaves, undo} from "../store/play.js";
 import {armorClass, speed, activeConditions} from "../rules/sheet.js";
+import {slotTotals} from "../rules/classes.js";
+import {baseSpeed} from "../rules/races.js";
 import {signed} from "../rules/format.js";
 import {makeDots, playDot} from "../ui/dots.js";
 import {spawnFx, buzz} from "../ui/fx.js";
@@ -64,7 +66,7 @@ function topRow(){
   row.append(
     nameButton(character.name),
     acShield,
-    badge("hud-speed", moves, "speed", moves !== character.speed),
+    badge("hud-speed", moves, "speed", moves !== baseSpeed(character)),
     tools());
   return row;
 }
@@ -152,7 +154,7 @@ function announce(tags){
 
 function slotRow(){
   const row = el("div", "hud-slots");
-  Object.keys(state.character.spellcasting.slots).forEach(level => {
+  Object.keys(slotTotals(state.character)).forEach(level => {
     const group = el("span", "hud-slot");
     slotOrbs[level] = slotDots(level);
     group.append(el("span", "hud-mini-label", "lv " + level), slotOrbs[level]);

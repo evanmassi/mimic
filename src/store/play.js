@@ -3,6 +3,7 @@ import {state, changes, persistPlay} from "./state.js";
 import {adjusted, damaged, healed, withTempHp, afterShortRest, afterLongRest} from "../rules/play.js";
 import {withItem} from "../rules/lists.js";
 import {hpMax, slotsLeft, formulaValue, activeConditions} from "../rules/sheet.js";
+import {characterLevel, slotTotals} from "../rules/classes.js";
 
 let promptId = 0;
 
@@ -87,7 +88,7 @@ export function setDeathSaves(kind, count){
 
 export function setHitDiceSpent(count){
   const step = count - state.play.hitDiceSpent;
-  quietly(play => ({...play, hitDiceSpent: within(play.hitDiceSpent + step, state.character.level)}));
+  quietly(play => ({...play, hitDiceSpent: within(play.hitDiceSpent + step, characterLevel(state.character))}));
 }
 
 function flipOrbQuietly(field, key, index){
@@ -102,7 +103,7 @@ const spentSlots = level => state.play.slotsSpent[level] || [];
 
 export function spendSlot(level){
   if(slotsLeft(state.character, state.play, level) === 0) return null;
-  const total = state.character.spellcasting.slots[level];
+  const total = slotTotals(state.character)[level];
   const index = Array.from({length: total}, (_, at) => total - 1 - at).find(at => !spentSlots(level).includes(at));
   edit({slotsSpent: {...state.play.slotsSpent, [level]: spentSlots(level).concat(index)}});
   return index;

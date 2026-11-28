@@ -32,10 +32,13 @@ export const SPELL_RESULT_LIMIT = 60;
 export const SPELL_LEVELS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 export const HOMEMADE_SPELL_LEVEL = 1;
 export const MAX_SPELL_LEVEL = 9;
+export const MAX_CHARACTER_LEVEL = 20;
 export const ATTACK_ABILITIES = ["str", "dex"];
 export const NEW_ATTACK = {name: "New attack", ability: "str", magicBonus: 0, damageDice: "1d6", damageBonus: 0, damageType: "B"};
 
 export const COINS = ["cp", "sp", "ep", "gp", "pp"];
 export const RECHARGE_LABEL = {short: "short rest", long: "long rest"};
+export const CASTING_LABEL = {full: "full caster", half: "half caster", pact: "pact magic"};
+export const NO_CASTING_LABEL = "no spells";
 export const ROLL_LABEL = {adv: "Adv.", dis: "Disadv.", fail: "Fail", even: "Straight"};
 export const FOES_LABEL = {adv: "Foes adv.", dis: "Foes disadv.", even: "Foes roll straight", near: "Near foes adv."};

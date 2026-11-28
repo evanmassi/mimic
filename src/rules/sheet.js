@@ -1,5 +1,7 @@
 import {ABILITIES, SKILLS} from "../data/abilities.js";
 import {featuresOf} from "./features.js";
+import {characterLevel, slotTotals} from "./classes.js";
+import {baseSpeed} from "./races.js";
 import {CONDITIONS, EXHAUSTION_CHECKS_DISADVANTAGED, EXHAUSTION_SPEED_HALVED, EXHAUSTION_ROLLS_DISADVANTAGED, EXHAUSTION_HP_HALVED,
   EXHAUSTION_SPEED_ZERO} from "../data/conditions.js";
 
@@ -7,7 +9,7 @@ export const modifier = score => Math.floor((score - 10) / 2);
 export const proficiencyBonus = level => Math.ceil(level / 4) + 1;
 
 const abilityMod = (character, key) => modifier(character.scores[key]);
-const proficient = (character, isProficient) => isProficient ? proficiencyBonus(character.level) : 0;
+const proficient = (character, isProficient) => isProficient ? proficiencyBonus(characterLevel(character)) : 0;
 
 export const saveBonus = (character, key) =>
   abilityMod(character, key) + proficient(character, character.saveProficiencies.includes(key));
@@ -21,16 +23,16 @@ export const passivePerception = character => 10 + skillBonus(character, SKILLS.
 export const initiative = character => abilityMod(character, "dex");
 
 export const spellAttack = character =>
-  proficiencyBonus(character.level) + abilityMod(character, character.spellcasting.ability);
+  proficiencyBonus(characterLevel(character)) + abilityMod(character, character.spellcasting.ability);
 export const spellSaveDc = character => 8 + spellAttack(character);
 
 export const attackBonus = (character, attack) =>
-  abilityMod(character, attack.ability) + proficiencyBonus(character.level) + attack.magicBonus;
+  abilityMod(character, attack.ability) + proficiencyBonus(characterLevel(character)) + attack.magicBonus;
 export const damageBonus = (character, attack) =>
   abilityMod(character, attack.ability) + attack.magicBonus + attack.damageBonus;
 
 export const formulaValue = (character, formula) =>
-  (formula.base || 0) + (formula.ability ? abilityMod(character, formula.ability) : 0) + (formula.perLevel || 0) * character.level;
+  (formula.base || 0) + (formula.ability ? abilityMod(character, formula.ability) : 0) + (formula.perLevel || 0) * characterLevel(character);
 
 export const slotDice = (tracker, slotLevel) =>
   Math.min(tracker.maxDice, tracker.baseDice + slotLevel - 1) + tracker.die;
@@ -101,7 +103,7 @@ export function speed(character, play){
   if(play.exhaustion >= EXHAUSTION_SPEED_ZERO) return 0;
   if(activeConditions(character, play).some(condition => condition.isSpeedZero)) return 0;
   const overrides = activeEffects(character, play).filter(effects => "speedOverride" in effects).map(effects => effects.speedOverride);
-  const base = overrides.length ? Math.min(...overrides) : character.speed;
+  const base = overrides.length ? Math.min(...overrides) : baseSpeed(character);
   return play.exhaustion >= EXHAUSTION_SPEED_HALVED ? Math.floor(base / 2) : base;
 }
 
@@ -109,4 +111,4 @@ export const hpMax = (character, play) =>
   play.exhaustion >= EXHAUSTION_HP_HALVED ? Math.floor(character.maxHp / 2) : character.maxHp;
 
 export const slotsLeft = (character, play, level) =>
-  character.spellcasting.slots[level] - (play.slotsSpent[level] || []).length;
+  (slotTotals(character)[level] || 0) - (play.slotsSpent[level] || []).length;

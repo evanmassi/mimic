@@ -3,14 +3,17 @@ import {state, changes, persistCharacter, persistPlay} from "./state.js";
 import {toggled} from "../rules/lists.js";
 import {hpMax} from "../rules/sheet.js";
 import {spellEntry} from "../rules/spells.js";
+import {characterLevel, slotTotals, withSrdClass, withOwnClass, withSrdSubclass, withOwnSubclass, withLevel, withHitDie,
+  withSlotTotal} from "../rules/classes.js";
+import {withSrdRace, withOwnRace, withSpeed} from "../rules/races.js";
 
 function save(next){
   state.character = next;
   persistCharacter();
-  const slots = next.spellcasting ? next.spellcasting.slots : {};
+  const slots = slotTotals(next);
   state.play = {...state.play,
     hp: Math.min(state.play.hp, hpMax(next, state.play)),
-    hitDiceSpent: Math.min(state.play.hitDiceSpent, next.level),
+    hitDiceSpent: Math.min(state.play.hitDiceSpent, characterLevel(next)),
     slotsSpent: Object.fromEntries(Object.entries(state.play.slotsSpent).map(([level, spent]) => [level, spent.filter(index => index < (slots[level] || 0))]))};
   persistPlay();
 }
@@ -35,13 +38,17 @@ export const setAttack = (index, field, value) =>
 
 export const setMaxHp = value => commit({...character(), maxHp: value});
 
-export function setSlotTotal(level, total){
-  save(spellcasting(casting => {
-    const slots = {...casting.slots, [level]: total};
-    if(!total) delete slots[level];
-    return {slots};
-  }));
-}
+export const setLevel = level => save(withLevel(character(), level));
+export const setHitDie = die => save(withHitDie(character(), die));
+export const setSpeed = speed => save(withSpeed(character(), speed));
+export const setSlotTotal = (level, total) => save(withSlotTotal(character(), level, total));
+
+export const chooseClass = classId => commit(withSrdClass(character(), classId));
+export const useOwnClass = name => commit(withOwnClass(character(), name));
+export const chooseSubclass = subclassId => commit(withSrdSubclass(character(), subclassId));
+export const useOwnSubclass = name => commit(withOwnSubclass(character(), name));
+export const chooseRace = raceId => commit(withSrdRace(character(), raceId));
+export const useOwnRace = name => commit(withOwnRace(character(), name));
 
 export const toggleSaveProficiency = key =>
   commit({...character(), saveProficiencies: toggled(character().saveProficiencies, key)});

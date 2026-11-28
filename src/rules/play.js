@@ -1,6 +1,7 @@
 import {HP_DRAG_FULL_SWIPE, DEATH_SAVE_COUNT, CONCENTRATION_MIN_DC} from "../data/constants.js";
 import {hpMax} from "./sheet.js";
 import {featuresOf} from "./features.js";
+import {characterLevel} from "./classes.js";
 
 const NO_DEATH_SAVES = {successes: 0, failures: 0};
 
@@ -56,6 +57,6 @@ export const afterShortRest = (character, play) =>
 export function afterLongRest(character, play){
   const rested = {...play, exhaustion: Math.max(0, play.exhaustion - 1)};
   return {...rested, hp: hpMax(character, rested), tempHp: 0, deathSaves: NO_DEATH_SAVES,
-    hitDiceSpent: Math.max(0, play.hitDiceSpent - Math.max(1, Math.floor(character.level / 2))),
+    hitDiceSpent: Math.max(0, play.hitDiceSpent - Math.max(1, Math.floor(characterLevel(character) / 2))),
     slotsSpent: {}, spent: withoutSpent(play.spent, rechargesOn(character, ["short", "long"])), active: []};
 }
